@@ -107,6 +107,9 @@ let
     "${dockerRoot}/data/audiomuse"
     "${dockerRoot}/data/audiomuse/plugins-flask"
     "${dockerRoot}/data/audiomuse/plugins-worker"
+    "${dockerRoot}/data/ezbookkeeping"
+    "${dockerRoot}/data/ezbookkeeping/data"
+    "${dockerRoot}/data/ezbookkeeping/storage"
     "${dockerRoot}/data/forgejo"
     "${dockerRoot}/data/immich"
     "${dockerRoot}/data/immich/encoded-video"
@@ -173,6 +176,7 @@ let
   #| restarts affected stacks when definitions change.
   #|
   projects = lib.genAttrs [
+    "ezbookkeeping"
     "forgejo"
     "glance"
     "immich"

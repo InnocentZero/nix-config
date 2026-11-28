@@ -109,3 +109,11 @@ http://readeck.nixbox {
 http://readeck.nixbox.netbird.cloud {
 	reverse_proxy 127.0.0.1:5009
 }
+
+http://finance.nixbox {
+	reverse_proxy 127.0.0.1:5010
+}
+
+http://finance.nixbox.netbird.cloud {
+	reverse_proxy 127.0.0.1:5010
+}

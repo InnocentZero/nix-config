@@ -1,0 +1,29 @@
+services:
+  ezbookkeeping:
+    image: mayswind/ezbookkeeping:latest
+    container_name: ezbookkeeping
+    user: "1000:100"
+    labels:
+      glance.name: ezBookkeeping
+      glance.icon: sh:ezbookkeeping
+      glance.url: http://finance.nixbox.netbird.cloud
+      glance.description: Personal finance & bookkeeping
+    ports:
+      - "127.0.0.1:5010:8080"
+    environment:
+      TZ: Asia/Kolkata
+      EBK_SERVER_DOMAIN: finance.nixbox.netbird.cloud
+      EBK_SERVER_ROOT_URL: http://finance.nixbox.netbird.cloud/
+      EBK_LOG_MODE: console
+      EBK_SECURITY_SECRET_KEY: SBwoUoo3zvHfR8opaI1MJpG75pLZxbO7Ze0cHZ2MuPorddmS
+    volumes:
+      - /home/innocentzero/docker/data/ezbookkeeping/data:/ezbookkeeping/data
+      - /home/innocentzero/docker/data/ezbookkeeping/storage:/ezbookkeeping/storage
+    security_opt:
+      - no-new-privileges
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz.json"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped

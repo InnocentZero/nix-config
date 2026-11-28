@@ -119,7 +119,7 @@ First off, `rg TODO` should be the first step to go.
 - [ ] Use a nix DSL if possible (Shen is the way of life)
 - [ ] Rewrite todoman in rust (ongoing)
 - [ ] Fork nixpak and just run things yourself
-- [ ] Add ezBookkeeping
+- [x] Add ezBookkeeping
 - [x] Add Readeck
 
 ## Basic ideas
