@@ -1,0 +1,68 @@
+services:
+  webserver:
+    image: ghcr.io/paperless-ngx/paperless-ngx:latest
+    container_name: paperless
+    labels:
+      glance.name: Paperless
+      glance.icon: sh:paperless-ngx
+      glance.url: http://paperless.nixbox.netbird.cloud
+      glance.description: Document archive & OCR
+      glance.id: paperless
+    ports:
+      - "127.0.0.1:5006:8000"
+    restart: unless-stopped
+    depends_on:
+      - db
+      - broker
+    environment:
+      TZ: Asia/Kolkata
+      PAPERLESS_TIME_ZONE: Asia/Kolkata
+      USERMAP_UID: "1000"
+      USERMAP_GID: "100"
+      PAPERLESS_URL: http://paperless.nixbox.netbird.cloud
+      PAPERLESS_ALLOWED_HOSTS: paperless.nixbox.netbird.cloud,paperless.nixbox,localhost,127.0.0.1
+      PAPERLESS_CSRF_TRUSTED_ORIGINS: http://paperless.nixbox.netbird.cloud,http://paperless.nixbox
+      PAPERLESS_SECRET_KEY: 1qNZAo6tA9oxNNeu17bw5caNuwuYYr222exrNOFMEHVyysi2Xp5VSyQS
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_DBENGINE: postgresql
+      PAPERLESS_DBHOST: db
+      PAPERLESS_DBNAME: paperless
+      PAPERLESS_DBUSER: paperless
+      PAPERLESS_DBPASS: paperlesspassword
+      PAPERLESS_OCR_LANGUAGE: eng
+      PAPERLESS_CONSUMER_RECURSIVE: "true"
+      PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS: "true"
+      PAPERLESS_CONSUMER_IGNORE_PATTERNS: '["^\\."]'
+      PAPERLESS_FILENAME_FORMAT: "{{ document_type }}/{{ created_year }}/{{ original_name }}"
+      PAPERLESS_FILENAME_FORMAT_REMOVE_NONE: "true"
+    volumes:
+      - /home/innocentzero/docker/data/paperless/data:/usr/src/paperless/data
+      - /home/innocentzero/docker/data/paperless/media:/usr/src/paperless/media
+      - /home/innocentzero/docker/content/paperless/library:/usr/src/paperless/media/documents/originals
+      - /home/innocentzero/docker/state/paperless/export:/usr/src/paperless/export
+      - /home/innocentzero/docker/content/paperless/consume:/usr/src/paperless/consume
+
+  db:
+    image: docker.io/library/postgres:18
+    container_name: paperless-postgres
+    labels:
+      glance.parent: paperless
+      glance.name: Postgres
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Kolkata
+      POSTGRES_DB: paperless
+      POSTGRES_USER: paperless
+      POSTGRES_PASSWORD: paperlesspassword
+    volumes:
+      - /home/innocentzero/docker/data/paperless/postgres:/var/lib/postgresql
+
+  broker:
+    image: docker.io/valkey/valkey:9-alpine
+    container_name: paperless-valkey
+    labels:
+      glance.parent: paperless
+      glance.name: Valkey
+    restart: unless-stopped
+    volumes:
+      - /home/innocentzero/docker/data/paperless/valkey:/data

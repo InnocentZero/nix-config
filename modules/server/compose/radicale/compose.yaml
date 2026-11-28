@@ -1,0 +1,17 @@
+services:
+  radicale:
+    image: ghcr.io/kozea/radicale:3
+    labels:
+      glance.name: Radicale
+      glance.icon: sh:radicale
+      glance.url: http://radicale.nixbox.netbird.cloud
+      glance.description: Dav server
+    ports:
+      - "127.0.0.1:5004:5232"
+    volumes:
+      - ./config.ini:/etc/radicale/config.ini:ro
+      - ./users:/etc/radicale/users:ro
+      - /home/innocentzero/docker/data/radicale:/var/lib/radicale
+    environment:
+      - RADICALE_CONFIG=/etc/radicale/config.ini
+    restart: unless-stopped

@@ -1,0 +1,21 @@
+vim.g.mapleader = " "
+vim.opt.clipboard = "unnamedplus"
+vim.opt.expandtab = true
+vim.opt.tabstop = 4
+vim.opt.shiftwidth = 4
+vim.opt.softtabstop = 4
+vim.opt.list = true
+vim.opt.listchars = { tab = "→ ", trail = "·" }
+vim.opt.wrap = false
+vim.opt.number = true
+vim.opt.relativenumber = true
+vim.opt.cursorline = true
+vim.opt.mouse = ""
+vim.opt.undofile = true
+vim.opt.pumheight = 6
+vim.opt.autocomplete = true
+vim.opt.complete = ".^5,w^5,b^5,u^5"
+vim.opt.completeopt = "menuone,noselect,popup,fuzzy"
+vim.opt.backup = true
+vim.opt.backupdir = vim.fn.stdpath("state") .. "/backup//"
+vim.opt.directory = vim.fn.stdpath("state") .. "/swap//"

@@ -1,0 +1,247 @@
+#| # Sandboxed messaging apps
+#|
+#| I run Sable, ElectronMail, and Signal in separate sandboxes. App-specific storage
+#| keeps settings such as ElectronMail’s CSS out of the global theme, and matching
+#| desktop IDs make portal attachments and capture rules work.
+{
+  pkgs,
+  lib,
+  inputs,
+  config,
+  ...
+}:
+let
+  mkNixPak = inputs.nixpak.lib.nixpak {
+    inherit lib pkgs;
+  };
+in
+lib.mkMerge [
+  # Matrix
+  {
+    environment.systemPackages = [
+      (mkNixPak {
+        config =
+          { pkgs, sloth, ... }:
+          let
+            appName = "sable-next";
+            appId = "moe.sable.client";
+          in
+          {
+            app.package = pkgs."${appName}";
+            #| Match the desktop/portal ID even though NixPak runs the package.
+            flatpak.appId = appId;
+
+            dbus.policies = {
+              "org.freedesktop.secrets" = "talk";
+              "org.freedesktop.Notifications" = "talk";
+              "org.kde.StatusNotifierWatcher" = "talk";
+              "org.freedesktop.portal.Desktop" = "talk";
+              "${appId}" = "own";
+              "${appId}.*" = "own";
+            };
+
+            gpu.enable = true;
+            fonts.enable = true;
+
+            etc.sslCertificates.enable = true;
+
+            bubblewrap = {
+              network = true;
+              shareIpc = true;
+              newSession = true;
+              dieWithParent = true;
+
+              bind.rw = [
+                (sloth.mkdir (sloth.concat' sloth.xdgConfigHome "/${appId}"))
+                (sloth.mkdir (sloth.concat' sloth.xdgConfigHome "/${appId}.electron"))
+                (sloth.mkdir (sloth.concat' sloth.xdgDataHome "/${appId}"))
+                (sloth.mkdir (sloth.concat' sloth.xdgStateHome "/${appId}"))
+                (sloth.mkdir (sloth.concat' sloth.xdgCacheHome "/${appId}"))
+                sloth.xdgDownloadDir
+                # For document portal to actually work
+                [
+                  (sloth.concat [
+                    sloth.runtimeDir
+                    "/doc"
+                    #| Scope document access to grants for this app.
+                    "/by-app"
+                    "/${appId}"
+                  ])
+                  (sloth.concat' sloth.runtimeDir "/doc")
+                ]
+              ];
+
+              bind.dev = [
+                "/dev"
+              ];
+
+              sockets = {
+                pulse = true;
+                pipewire = true;
+                wayland = true;
+              };
+            };
+          };
+      }).config.env
+    ];
+  }
+  # Protonmail
+  # Additionally, add the following CSS:
+  # @media only screen {
+  #   .editor-textarea {
+  #     background-image: linear-gradient(
+  #     to right,
+  #     transparent 0,
+  #     transparent calc(80ch - 1px),
+  #     rgb(255, 255, 255) calc(80ch - 1px),
+  #     rgb(255, 255, 255) 80ch,
+  #     transparent 80ch
+  #   );
+  #   background-repeat: no-repeat;
+  #   }
+  # }
+  {
+    environment.systemPackages = [
+      (mkNixPak {
+        config =
+          { pkgs, sloth, ... }:
+          let
+            appName = "electron-mail";
+            appId = "com.github.vladimiry.ElectronMail";
+          in
+          {
+            app.package = pkgs."${appName}";
+            #| Match the desktop/portal ID even though NixPak runs the package.
+            flatpak.appId = appId;
+
+            dbus.policies = {
+              "org.freedesktop.secrets" = "talk";
+              "org.freedesktop.Notifications" = "talk";
+              "ca.desrt.dconf" = "talk";
+              "org.kde.StatusNotifierWatcher" = "talk";
+              "org.freedesktop.portal.Desktop" = "talk";
+              "${appId}" = "own";
+              "${appId}.*" = "own";
+            };
+
+            gpu.enable = true;
+            fonts.enable = true;
+
+            bubblewrap = {
+              network = true;
+              shareIpc = true;
+              newSession = true;
+              dieWithParent = true;
+
+              bind.rw = [
+                (sloth.mkdir (sloth.concat' sloth.xdgConfigHome "/${appName}"))
+                (sloth.mkdir (sloth.concat' sloth.xdgDataHome "/${appName}"))
+                (sloth.mkdir (sloth.concat' sloth.xdgStateHome "/${appName}"))
+                (sloth.mkdir (sloth.concat' sloth.xdgCacheHome "/${appName}"))
+                sloth.xdgDownloadDir
+                # For document portal to actually work
+                [
+                  (sloth.concat [
+                    sloth.runtimeDir
+                    "/doc"
+                    #| Scope document access to grants for this app.
+                    "/by-app"
+                    "/${appId}"
+                  ])
+                  (sloth.concat' sloth.runtimeDir "/doc")
+                ]
+              ];
+
+              bind.dev = [
+                "/dev/dri"
+              ];
+
+              sockets = {
+                pulse = true;
+                wayland = true;
+              };
+            };
+          };
+      }).config.env
+    ];
+  }
+  # Signal
+  {
+    environment.systemPackages = [
+      (mkNixPak {
+        config =
+          { pkgs, sloth, ... }:
+          let
+            appId = "org.signal.Signal";
+          in
+          {
+            app.package = pkgs.signal-desktop;
+            #| Match the desktop/portal ID even though NixPak runs the package.
+            flatpak.appId = appId;
+
+            dbus.policies = {
+              # For power management, inhibiting sleep
+              "org.freedesktop.PowerManagement" = "talk";
+              "org.freedesktop.ScreenSaver" = "talk";
+              "org.gnome.SessionManager" = "talk";
+
+              # Screenshare
+              "org.freedesktop.portal.Desktop" = "talk";
+
+              # Secrets storage
+              "org.freedesktop.secrets" = "talk";
+              "org.kde.kwalletd6" = "talk";
+
+              # tray icons/notifs
+              "com.canonical.AppMenu.Registrar" = "talk";
+              "com.canonical.Unity" = "talk";
+              "com.canonical.indicator.application" = "talk";
+              "org.ayatana.indicator.application" = "talk";
+              "org.gnome.Mutter.IdleMonitor" = "talk";
+              "org.kde.StatusNotifierWatcher" = "talk";
+            };
+
+            gpu.enable = true;
+            fonts.enable = true;
+
+            bubblewrap = {
+              network = true;
+              shareIpc = true;
+              newSession = true;
+              dieWithParent = true;
+
+              bind.rw = [
+                (sloth.mkdir (sloth.concat' sloth.xdgConfigHome "/Signal"))
+                (sloth.mkdir (sloth.concat' sloth.xdgDataHome "/Signal"))
+                (sloth.mkdir (sloth.concat' sloth.xdgStateHome "/Signal"))
+                (sloth.mkdir (sloth.concat' sloth.xdgCacheHome "/Signal"))
+                # For document portal to actually work
+                [
+                  (sloth.concat [
+                    sloth.runtimeDir
+                    "/doc"
+                    #| Scope document access to grants for this app.
+                    "/by-app"
+                    "/${appId}"
+                  ])
+                  (sloth.concat' sloth.runtimeDir "/doc")
+                ]
+                # Signal creates a singleton socket in /tmp
+                "/tmp"
+              ];
+
+              bind.dev = [
+                "/dev"
+              ];
+
+              sockets = {
+                pulse = true;
+                pipewire = true;
+                wayland = true;
+              };
+            };
+          };
+      }).config.env
+    ];
+  }
+]

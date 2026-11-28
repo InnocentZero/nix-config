@@ -1,0 +1,169 @@
+// https://github.com/YaLTeR/niri/wiki/Configuration:-Input
+input {
+    touchpad {
+      tap
+      dwt
+      natural-scroll
+      accel-speed 0.2
+      accel-profile "adaptive"
+    }
+
+    warp-mouse-to-focus
+}
+
+// https://github.com/YaLTeR/niri/wiki/Configuration:-Outputs
+output "HDMI-A-1" {
+    position x=0 y=0
+}
+
+output "eDP-1" {
+    mode "1920x1080@60.0"
+    scale 1
+}
+
+// https://github.com/YaLTeR/niri/wiki/Configuration:-Layout
+layout {
+    gaps 5
+    empty-workspace-above-first
+    background-color "transparent"
+    default-column-display "tabbed"
+
+    tab-indicator {
+        hide-when-single-tab
+    }
+
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+    default-column-width { proportion 0.5; }
+    focus-ring {
+        width 3
+        active-gradient from="#8839ef" to="#ffc87f" angle=45
+    }
+}
+
+prefer-no-csd
+
+screenshot-path "~/Pictures/Screenshots/screenshot-%Y-%m-%d-%H-%M-%S.png"
+
+animations {
+    slowdown 0.5
+}
+
+window-rule {
+    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"floating_kitty$"#
+    open-floating true
+    max-width 500
+    min-width 500
+    max-height 500
+    min-height 500
+}
+
+window-rule {
+    match app-id=r#"^org\.keepassxc\.KeePassXC$"#
+    match app-id=r#"^org\.gnome\.World\.Secrets$"#
+    match app-id=r#"^Bitwarden$"#
+    match app-id=r#"^(org\.signal\.Signal|signal)$"#
+
+    block-out-from "screen-capture"
+}
+
+// Block out mako notifications from screencasts.
+layer-rule {
+    match namespace="^notifications$"
+    match namespace="^ashell-toast-layer$"
+
+    block-out-from "screen-capture"
+}
+
+window-rule {
+    geometry-corner-radius 0
+    clip-to-geometry true
+}
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+binds {
+    Mod+Return { spawn "kitty"; }
+    Mod+Shift+Return { spawn "kitten" "quick-access-terminal"; }
+    Mod+B { spawn "librewolf"; }
+
+    XF86AudioRaiseVolume   allow-when-locked=true { spawn "ashell" "msg" "volume-up"; }
+    XF86AudioLowerVolume   allow-when-locked=true { spawn "ashell" "msg" "volume-down"; }
+    XF86AudioMute          allow-when-locked=true { spawn "ashell" "msg" "volume-toggle-mute"; }
+    XF86AudioMicMute       allow-when-locked=true { spawn "ashell" "msg" "microphone-toggle-mute"; }
+    XF86MonBrightnessUp    allow-when-locked=true { spawn "ashell" "msg" "brightness-up"; }
+    XF86MonBrightnessDown  allow-when-locked=true { spawn "ashell" "msg" "brightness-down"; }
+
+    Mod+Q { close-window; }
+
+    Mod+H     { focus-column-left; }
+    Mod+J     { focus-window-down; }
+    Mod+K     { focus-window-up; }
+    Mod+L     { focus-column-right; }
+
+    Mod+Shift+H     { move-column-left; }
+    Mod+Shift+J     { move-window-down; }
+    Mod+Shift+K     { move-window-up; }
+    Mod+Shift+L     { move-column-right; }
+
+    Mod+Ctrl+H     { focus-monitor-left; }
+    Mod+Ctrl+J     { focus-monitor-down; }
+    Mod+Ctrl+K     { focus-monitor-up; }
+    Mod+Ctrl+L     { focus-monitor-right; }
+
+    Mod+Alt+Ctrl+H     { move-column-to-monitor-left; }
+    Mod+Alt+Ctrl+J     { move-column-to-monitor-down; }
+    Mod+Alt+Ctrl+K     { move-column-to-monitor-up; }
+    Mod+Alt+Ctrl+L     { move-column-to-monitor-right; }
+
+    Mod+N              { focus-workspace-down; }
+    Mod+P              { focus-workspace-up; }
+
+    Mod+Ctrl+Page_Down { move-workspace-down; }
+    Mod+Ctrl+Page_Up   { move-workspace-up; }
+    Mod+Ctrl+U         { move-workspace-down; }
+    Mod+Ctrl+I         { move-workspace-up; }
+
+    Mod+M { toggle-column-tabbed-display; }
+    Mod+BracketLeft  { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+
+    Mod+R { switch-preset-column-width; }
+    Mod+Shift+R { switch-preset-window-height; }
+    Mod+F { maximize-column; }
+    Mod+Shift+F { maximize-window-to-edges; }
+    Mod+Ctrl+F { fullscreen-window; }
+    Mod+C { center-column; }
+    Mod+G { toggle-window-floating; }
+    Mod+Shift+G { switch-focus-between-floating-and-tiling; }
+
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+
+    Print { screenshot; }
+
+    Mod+D { spawn "kitten" "panel" "--lines" "30" "--columns" "70" "--edge" "center-sized" "--layer" "top" "--focus-policy" "exclusive" "launcher"; }
+    Mod+U { spawn "makoctl" "dismiss" "-a"; }
+}
+
+// any and all wallpapers go in the background
+layer-rule {
+    match namespace="^neowall$"
+    match namespace="^awww-daemon$"
+    match namespace="^skwd-paper$"
+    place-within-backdrop true
+}
+
