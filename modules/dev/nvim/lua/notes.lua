@@ -11,7 +11,9 @@ MiniDeps.now(function()
       edit_range = { 2, 2 },
       max_buf_lines = 2500,
       condition = function(buffer)
-        if vim.bo[buffer].buftype ~= "" then return false end
+        if vim.bo[buffer].buftype ~= "" or vim.bo[buffer].filetype == "nix" then
+          return false
+        end
         local ok, parser = pcall(vim.treesitter.get_parser, buffer)
         return ok and parser ~= nil
       end,
@@ -67,3 +69,8 @@ MiniDeps.later(
 
 MiniDeps.add("3rd/image.nvim")
 MiniDeps.now(function() require("image").setup() end)
+
+MiniDeps.add("InnocentZero/nix-comment-markdown")
+MiniDeps.now(
+  function() require("nix_comment_markdown").setup({ images = true }) end
+)
