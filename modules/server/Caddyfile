@@ -101,3 +101,11 @@ http://miniflux.nixbox {
 http://miniflux.nixbox.netbird.cloud {
 	reverse_proxy 127.0.0.1:5008
 }
+
+http://readeck.nixbox {
+	reverse_proxy 127.0.0.1:5009
+}
+
+http://readeck.nixbox.netbird.cloud {
+	reverse_proxy 127.0.0.1:5009
+}

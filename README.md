@@ -105,6 +105,8 @@ If, **AND ONLY IF** you're starting from zero:
 - For Miniflux + ReactFlux:
   - create admin login: `sudo docker exec -it miniflux miniflux -create-admin`
   - sign in to ReactFlux (`http://rss.nixbox.netbird.cloud`) or mobile apps using server URL `http://miniflux.nixbox.netbird.cloud`
+- For Readeck:
+  - open `http://readeck.nixbox.netbird.cloud` and create the initial admin user on first visit
 
 
 ## TODO list
@@ -118,7 +120,7 @@ First off, `rg TODO` should be the first step to go.
 - [ ] Rewrite todoman in rust (ongoing)
 - [ ] Fork nixpak and just run things yourself
 - [ ] Add ezBookkeeping
-- [ ] Add Readeck
+- [x] Add Readeck
 
 ## Basic ideas
 

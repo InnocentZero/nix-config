@@ -1,0 +1,28 @@
+services:
+  readeck:
+    image: codeberg.org/readeck/readeck:latest
+    container_name: readeck
+    labels:
+      glance.name: Readeck
+      glance.icon: sh:readeck
+      glance.url: http://readeck.nixbox.netbird.cloud
+      glance.description: Read it later
+    ports:
+      - "127.0.0.1:5009:8000"
+    environment:
+      TZ: Asia/Kolkata
+      READECK_LOG_LEVEL: info
+      READECK_LOG_FORMAT: text
+      READECK_SERVER_HOST: "0.0.0.0"
+      READECK_SERVER_PORT: "8000"
+      READECK_ALLOWED_HOSTS: readeck.nixbox,readeck.nixbox.netbird.cloud
+    volumes:
+      - /home/innocentzero/docker/data/readeck:/readeck
+    security_opt:
+      - no-new-privileges
+    healthcheck:
+      test: ["CMD", "/bin/readeck", "healthcheck", "-config", "config.toml"]
+      interval: 30s
+      timeout: 2s
+      retries: 3
+    restart: unless-stopped

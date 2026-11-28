@@ -121,6 +121,7 @@ let
     "${dockerRoot}/data/paperless/media/documents"
     "${dockerRoot}/data/paperless/media/documents/originals"
     "${dockerRoot}/data/radicale"
+    "${dockerRoot}/data/readeck"
     "${dockerRoot}/data/sftpgo"
     # state
     "${dockerRoot}/state"
@@ -181,6 +182,7 @@ let
     "navidrome"
     "paperless"
     "radicale"
+    "readeck"
     "sftpgo"
   ] (name: ./compose + "/${name}");
 
