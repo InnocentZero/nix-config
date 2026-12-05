@@ -102,7 +102,13 @@ in
         plugins = [
           "musicbrainz"
           "fromfilename"
+          "fetchart"
+          "embedart"
         ];
+
+        fetchart.auto = true;
+        embdedart.auto = true;
+
         paths = {
           default = "$albumartist/$album%aunique{}/$track $title";
           singleton = "$artist/%if{$album,$album,Singles}/$title";
