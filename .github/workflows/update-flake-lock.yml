@@ -1,7 +1,8 @@
 # Weekly `nix flake update`, proposed as a PR so CI vets it before it lands.
 #
-# PRs opened with the default GITHUB_TOKEN don't trigger other workflows, so CI
-# won't run on its own: close and reopen the PR, or swap in a PAT secret.
+# Pushes made with the default GITHUB_TOKEN don't trigger other workflows, but
+# `workflow_dispatch` is exempt, so the last step starts CI on the PR branch
+# itself. No PAT or GitHub App needed.
 name: Update flake.lock
 
 on:
@@ -12,6 +13,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # Lets the last step start ci.yml.
+  actions: write
 
 jobs:
   update:
@@ -21,7 +24,8 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - name: Update inputs
         run: nix flake update
-      - uses: peter-evans/create-pull-request@v7
+      - id: pr
+        uses: peter-evans/create-pull-request@v7
         with:
           branch: update-flake-lock
           delete-branch: true
@@ -29,3 +33,11 @@ jobs:
           commit-message: Update flake.lock
           title: Update flake.lock
           body: Automated weekly `nix flake update`.
+      # Its checks show up on the PR because they run on the PR's head commit.
+      - name: Run CI on the PR branch
+        if: >-
+          steps.pr.outputs.pull-request-operation == 'created' ||
+          steps.pr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref update-flake-lock
