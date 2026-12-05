@@ -1,10 +1,6 @@
 # My nix config
 
-~Still a massive WIP~
-
-~Continuously WIP? It's close to being usable though~
-
-Almost done
+Need to write a lot more here, but see the literate comments in the source files itself.
 
 ## How to start?
 
