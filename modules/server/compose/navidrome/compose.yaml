@@ -1,0 +1,97 @@
+services:
+  navidrome:
+    image: navidrome/navidrome:latest
+    container_name: navidrome
+    user: "1000:100"
+    labels:
+      glance.name: Navidrome
+      glance.icon: sh:navidrome
+      glance.url: http://navidrome.nixbox.netbird.cloud
+      glance.description: Music
+    ports:
+      - "127.0.0.1:5001:4533"
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Kolkata
+      ND_PLUGINS_ENABLED: "true"
+      ND_PLUGINS_FOLDER: "/data/plugins"
+      ND_PLUGINS_AUTORELOAD: "true"
+      ND_AGENTS: audiomuseai,lastfm,deezer
+      ND_LOGLEVEL: info
+    volumes:
+      - "/home/innocentzero/docker/data/navidrome:/data"
+      - "/home/innocentzero/docker/content/navidrome:/music:ro"
+
+  audiomuse:
+    image: ghcr.io/neptunehub/audiomuse-ai:latest
+    container_name: audiomuse
+    restart: unless-stopped
+    labels:
+      glance.name: Audiomuse
+      glance.icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/audiomuse-ai.webp
+      glance.url: http://audiomuse.nixbox.netbird.cloud
+      glance.description: Audio tagging and analysis
+      glance.id: audiomuse
+    ports:
+      - "127.0.0.1:8000:8000"
+    # POSTGRES_PASSWORD, shared by flask, worker and postgres; kept out of git
+    # and backed up with config/
+    env_file:
+      - path: /home/innocentzero/docker/config/audiomuse/audiomuse.env
+        required: true
+    environment:
+      SERVICE_TYPE: flask
+      TZ: Asia/Kolkata
+      POSTGRES_USER: audiomuse
+      POSTGRES_DB: audiomusedb
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      TEMP_DIR: /app/temp_audio
+    volumes:
+      - /home/innocentzero/docker/cache/audiomuse/flask:/app/temp_audio
+      - /home/innocentzero/docker/data/audiomuse/plugins-flask:/app/plugin/installed
+    depends_on:
+      - postgres
+
+  audiomuse-worker:
+    image: ghcr.io/neptunehub/audiomuse-ai:latest
+    container_name: audiomuse-worker
+    labels:
+      glance.parent: audiomuse
+      glance.name: Audiomuse Worker
+    restart: unless-stopped
+    # POSTGRES_PASSWORD
+    env_file:
+      - path: /home/innocentzero/docker/config/audiomuse/audiomuse.env
+        required: true
+    environment:
+      SERVICE_TYPE: worker
+      TZ: Asia/Kolkata
+      POSTGRES_USER: audiomuse
+      POSTGRES_DB: audiomusedb
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      TEMP_DIR: /app/temp_audio
+    volumes:
+      - /home/innocentzero/docker/cache/audiomuse/worker:/app/temp_audio
+      - /home/innocentzero/docker/data/audiomuse/plugins-worker:/app/plugin/installed
+    depends_on:
+      - postgres
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: audiomuse-postgres
+    labels:
+      glance.parent: audiomuse
+      glance.name: Postgres
+    restart: unless-stopped
+    # POSTGRES_PASSWORD
+    env_file:
+      - path: /home/innocentzero/docker/config/audiomuse/audiomuse.env
+        required: true
+    environment:
+      TZ: Asia/Kolkata
+      POSTGRES_USER: audiomuse
+      POSTGRES_DB: audiomusedb
+    volumes:
+      - /home/innocentzero/docker/data/audiomuse/postgres:/var/lib/postgresql/data

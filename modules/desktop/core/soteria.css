@@ -1,0 +1,43 @@
+* {
+  border-radius: 0px;
+  color: #deddda;
+}
+
+.password {
+  background-color: #1d1d20;
+}
+
+.background {
+  background-color: #1d1d20;
+}
+
+.text-button {
+  background-color: rgba(255, 255, 255, 0.1);
+  background-image: none;
+}
+
+.text-button:focus {
+  background-color: rgba(255, 255, 255, 0.3);
+  background-image: none;
+}
+
+.text-button:hover, .text-button:selected {
+  background-color: rgba(255, 255, 255, 0.5);
+  background-image: none;
+}
+
+.toggle {
+  background-color: #353535;
+  background-image: none;
+}
+
+popover > contents,
+.view {
+  border: none;
+  background-color: #36363a;
+}
+
+.view > .activatable {
+  border: none;
+  background-color: #5c5c5f;
+}

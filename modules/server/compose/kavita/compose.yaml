@@ -1,0 +1,18 @@
+services:
+  kavita:
+    image: jvmilazz0/kavita:latest # Using the stable branch from the official dockerhub repo.
+    labels:
+      glance.name: Kavita
+      glance.icon: sh:kavita
+      glance.url: http://kavita.nixbox.netbird.cloud
+      glance.description: Books and Manga
+    container_name: kavita
+    volumes:
+      # - /your/path/to/comics:/comics
+      - /home/innocentzero/docker/content/kavita/books:/books
+      - /home/innocentzero/docker/content/kavita/manga:/manga
+      # - /your/path/to/manga:/manga
+      - /home/innocentzero/docker/config/kavita:/kavita/config # /kavita/config must not be changed
+    ports:
+      - "127.0.0.1:5000:5000"
+    restart: unless-stopped

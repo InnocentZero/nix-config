@@ -1,0 +1,9 @@
+# `nix build` / `nixos-rebuild build` output links
+result
+result-*
+
+# `nixos-rebuild build-vm` disk images
+*.qcow2
+
+# direnv cache, if `use flake` is ever wired up
+.direnv/

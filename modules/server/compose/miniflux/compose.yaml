@@ -1,0 +1,65 @@
+services:
+  reactflux:
+    image: docker.io/electh/reactflux:latest
+    container_name: reactflux
+    labels:
+      glance.name: RSS
+      glance.icon: sh:miniflux
+      glance.url: http://rss.nixbox.netbird.cloud
+      glance.description: ReactFlux reader
+      glance.id: rss
+    ports:
+      - "127.0.0.1:5007:2000"
+    restart: unless-stopped
+    depends_on:
+      - miniflux
+
+  miniflux:
+    image: docker.io/miniflux/miniflux:latest
+    container_name: miniflux
+    labels:
+      glance.parent: rss
+      glance.name: Miniflux
+      glance.url: http://miniflux.nixbox.netbird.cloud
+    ports:
+      - "127.0.0.1:5008:8080"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # DATABASE_URL (it embeds the DB password); kept out of git and backed up
+    # with config/
+    env_file:
+      - path: /home/innocentzero/docker/config/miniflux/miniflux.env
+        required: true
+    environment:
+      TZ: Asia/Kolkata
+      PORT: "8080"
+      BASE_URL: http://miniflux.nixbox.netbird.cloud
+      RUN_MIGRATIONS: "1"
+      POLLING_SCHEDULER: entry_frequency
+      SCHEDULER_ENTRY_FREQUENCY_MIN_INTERVAL: "15"
+      FETCHER_ALLOW_PRIVATE_NETWORKS: "1"
+      INTEGRATION_ALLOW_PRIVATE_NETWORKS: "1"
+
+  db:
+    image: docker.io/library/postgres:18-alpine
+    container_name: miniflux-postgres
+    labels:
+      glance.parent: rss
+      glance.name: Postgres
+    restart: unless-stopped
+    # POSTGRES_PASSWORD; same file as Miniflux so the two passwords stay in sync
+    env_file:
+      - path: /home/innocentzero/docker/config/miniflux/miniflux.env
+        required: true
+    environment:
+      TZ: Asia/Kolkata
+      POSTGRES_DB: miniflux
+      POSTGRES_USER: miniflux
+    volumes:
+      - /home/innocentzero/docker/data/miniflux/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "miniflux", "-d", "miniflux"]
+      interval: 10s
+      start_period: 30s

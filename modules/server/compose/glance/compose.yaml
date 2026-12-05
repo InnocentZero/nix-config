@@ -1,0 +1,18 @@
+services:
+  glance:
+    container_name: glance
+    image: glanceapp/glance
+    labels:
+      glance.name: Glance
+      glance.icon: sh:glance
+      glance.url: http://nixbox.netbird.cloud
+      glance.description: Homepage
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Kolkata
+    volumes:
+      - ./glance.yml:/app/config/glance.yml:ro
+      - /home/innocentzero/docker/state/glance:/app/assets:ro
+      - /run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "127.0.0.1:4999:8080"

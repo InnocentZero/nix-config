@@ -1,0 +1,23 @@
+services:
+  sftpgo:
+    image: drakkan/sftpgo:v2-plugins
+    labels:
+      glance.name: SFTPGo
+      glance.icon: sh:sftpgo
+      glance.url: http://sftpgo.nixbox.netbird.cloud
+      glance.description: File Transfer
+    container_name: sftpgo
+    user: "1000:100"
+    ports:
+      - "127.0.0.1:5003:8080"
+      - "127.0.0.1:12022:2022"
+    environment:
+      TZ: Asia/Kolkata
+      SFTPGO_COMMON__UPLOAD_MODE: "1"
+      SFTPGO_HTTPD__BINDINGS__0__PROXY_ALLOWED: 127.0.0.1,172.16.0.0/12,192.168.0.0/16
+      SFTPGO_HTTPD__BINDINGS__0__CLIENT_IP_PROXY_HEADER: X-Forwarded-For
+    volumes:
+      - /home/innocentzero/docker/content:/srv/sftpgo/data/innocentzero
+      - /home/innocentzero/docker/state/sftpgo/backups:/srv/sftpgo/backups
+      - /home/innocentzero/docker/data/sftpgo:/var/lib/sftpgo
+    restart: unless-stopped

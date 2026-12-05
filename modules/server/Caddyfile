@@ -1,0 +1,59 @@
+http://nixbox, http://nixbox.netbird.cloud  {
+    reverse_proxy 127.0.0.1:4999
+}
+
+http://kavita.nixbox, http://kavita.nixbox.netbird.cloud  {
+    reverse_proxy 127.0.0.1:5000
+}
+
+http://navidrome.nixbox, http://navidrome.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:5001
+}
+
+http://jellyfin.nixbox, http://jellyfin.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:5002
+}
+
+http://sftpgo.nixbox, http://sftpgo.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:5003
+}
+
+http://radicale.nixbox, http://radicale.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:5004
+}
+
+http://git.nixbox, http://git.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:3000
+}
+
+http://audiomuse.nixbox, http://audiomuse.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:8000
+}
+
+http://wiki.nixbox, http://wiki.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:4567
+}
+
+http://immich.nixbox, http://immich.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:5005
+}
+
+http://paperless.nixbox, http://paperless.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:5006
+}
+
+http://rss.nixbox, http://rss.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:5007
+}
+
+http://miniflux.nixbox, http://miniflux.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:5008
+}
+
+http://readeck.nixbox, http://readeck.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:5009
+}
+
+http://finance.nixbox, http://finance.nixbox.netbird.cloud {
+    reverse_proxy 127.0.0.1:5010
+}

@@ -1,0 +1,54 @@
+services:
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:17
+    labels:
+      glance.name: Forge
+      glance.icon: sh:forgejo
+      glance.url: http://git.nixbox.netbird.cloud
+      glance.description: code forge
+    container_name: forgejo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - /home/innocentzero/docker/data/forgejo:/data
+    environment:
+      - USER_UID=1000
+      - USER_GID=100
+      - TZ=Asia/Kolkata
+      - FORGEJO__server__DOMAIN=git.nixbox.netbird.cloud
+      - FORGEJO__server__ROOT_URL=http://git.nixbox.netbird.cloud/
+      - FORGEJO__server__DISABLE_SSH=true
+      - FORGEJO__repository__DISABLED_REPO_UNITS=repo.issues,repo.pulls,repo.wiki,repo.projects,repo.packages,repo.actions
+      - FORGEJO__repository__DEFAULT_REPO_UNITS=repo.code,repo.releases
+      - FORGEJO__repository__DISABLE_STARS=true
+      - FORGEJO__repository__DISABLE_FORKS=true
+      - FORGEJO__webhook__DISABLE_WEBHOOKS=true
+      - FORGEJO__packages__ENABLED=false
+      - FORGEJO__actions__ENABLED=false
+  gollum:
+    image: gollumwiki/gollum:6
+    labels:
+      glance.name: Wiki
+      glance.icon: di:gollum
+      glance.url: http://wiki.nixbox.netbird.cloud
+      glance.description: My Home
+    container_name: gollum
+    user: "1000:100"
+    restart: unless-stopped
+    depends_on:
+      - forgejo
+    ports:
+      - "127.0.0.1:4567:4567"
+    volumes:
+      - /home/innocentzero/docker/data/forgejo/git/repositories/innocentzero/my_home.git:/wiki
+    command:
+      - --bare
+      - --math
+      - katex
+      - --ref
+      - main
+    environment:
+      - TZ=Asia/Kolkata
+      - GOLLUM_AUTHOR_USERNAME=innocentzero
+      - GOLLUM_AUTHOR_EMAIL=1nn0c3n7z3r0@proton.me

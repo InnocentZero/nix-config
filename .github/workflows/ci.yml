@@ -1,0 +1,49 @@
+# Lint, evaluate and build both installed hosts on every push and PR.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: nix flake check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      # Runs the formatting, deadnix and statix checks and evaluates every
+      # nixosConfiguration.
+      - run: nix flake check -L
+
+  build:
+    name: build ${{ matrix.host }}
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [nixpad, nixbox]
+    steps:
+      # Hosted runners ship ~20 GB of toolchains we never use; the desktop
+      # closure doesn't fit next to them.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache /usr/local/share/boost /usr/share/swift
+          df -h /
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - name: Build system closure
+        run: |
+          nix build -L --no-link \
+            .#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel
