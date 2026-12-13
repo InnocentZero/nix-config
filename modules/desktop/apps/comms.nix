@@ -166,6 +166,20 @@ lib.mkMerge [
   }
   # Signal
   {
+    userconfig.systemd.user.services.signal-tray = {
+      Unit = {
+        Description = "Signal tray";
+        After = [ "graphical-session.target" ];
+        PartOf = [ "graphical-session.target" ];
+      };
+      Service = {
+        ExecStart = "/run/current-system/sw/bin/signal-desktop --start-in-tray";
+        Restart = "on-failure";
+        RestartSec = "3s";
+      };
+      Install.WantedBy = [ "graphical-session.target" ];
+    };
+
     environment.systemPackages = [
       (mkNixPak {
         config =
