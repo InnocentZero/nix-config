@@ -4,6 +4,46 @@ Need to write a lot more here, but see the literate comments in the source files
 
 ## How to start?
 
+### Nixpad
+
+The [nixpad hardware configuration](hosts/nixpad/hardware-configuration.nix) uses an
+EFI partition, a LUKS-encrypted Btrfs root with `home` and `nix` subvolumes, and a
+separate LUKS-encrypted swap partition. This example allocates 1 GiB for EFI and
+about 16 GiB for swap.
+
+Boot the installer in UEFI mode. **These commands erase the target disk.** Back up your
+files and confirm the device with `lsblk` first. Replace `/dev/nvme0n1` and its partition
+paths if your disk is named differently. On different hardware, also check the initrd
+drivers and CPU settings in the hardware configuration.
+
+```sh
+sudo sgdisk --clear \
+  --new=1:0:+1G --typecode=1:ef00 \
+  --new=2:0:-16G --typecode=2:8309 \
+  --new=3:0:0 --typecode=3:8309 /dev/nvme0n1
+sudo udevadm settle
+
+sudo mkfs.fat -F 32 -n EFI /dev/nvme0n1p1
+sudo cryptsetup luksFormat --type luks2 --label rootenc /dev/nvme0n1p2
+sudo cryptsetup luksFormat --type luks2 --label swapenc /dev/nvme0n1p3
+sudo cryptsetup open /dev/nvme0n1p2 luks-root
+sudo cryptsetup open /dev/nvme0n1p3 luks-swap
+sudo mkfs.btrfs -L nixos /dev/mapper/luks-root
+sudo mkswap /dev/mapper/luks-swap
+
+sudo mount -o compress=zstd,noatime /dev/mapper/luks-root /mnt
+sudo btrfs subvolume create /mnt/home
+sudo btrfs subvolume create /mnt/nix
+sudo mkdir -p /mnt/boot
+sudo mount -o subvol=home,compress=zstd,noatime /dev/mapper/luks-root /mnt/home
+sudo mount -o subvol=nix,compress=zstd,noatime /dev/mapper/luks-root /mnt/nix
+sudo mount -o fmask=0077,dmask=0077 /dev/disk/by-label/EFI /mnt/boot
+```
+
+Keep the EFI and LUKS labels as shown: the installed system looks them up by label.
+From the repo root, run `sudo nixos-install --flake .#nixpad`. For Secure Boot and key
+enrollment, see [Laptop boot and recovery](modules/features/boot.nix).
+
 ### Nixbox
 
 - Start with hardware formatting of the disk. See hardware-configuration.nix for both the disks. Prefer using

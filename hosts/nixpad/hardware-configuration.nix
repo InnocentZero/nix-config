@@ -2,7 +2,8 @@
 #|
 #| I keep `/`, `/home`, and `/nix` on one LUKS-encrypted Btrfs volume,
 #| with a separate EFI partition. I use disk labels so I can reinstall with
-#| the same layout without updating UUIDs.
+#| the same layout without updating UUIDs. Disk swap has its own LUKS
+#| partition. See the Nixpad section in the README for fresh-install commands.
 #|
 {
   config,
@@ -12,6 +13,7 @@
 }:
 
 {
+  #| Fallback hardware scan module for undetected devices.
   imports = [
     (modulesPath + "/installer/scan/not-detected.nix")
   ];
@@ -28,6 +30,8 @@
   boot.kernelModules = [ "kvm-amd" ];
   boot.extraModulePackages = [ ];
 
+  #| Unlock `rootenc` and `swapenc` as `/dev/mapper/luks-root` and
+  #| `/dev/mapper/luks-swap` before mounting filesystems or enabling disk swap.
   boot.initrd.luks.devices."luks-root".device = "/dev/disk/by-label/rootenc";
   boot.initrd.luks.devices."luks-swap".device = "/dev/disk/by-label/swapenc";
 
@@ -45,12 +49,14 @@
   fileSystems."/boot" = {
     device = "/dev/disk/by-label/EFI";
     fsType = "vfat";
+    #| Keep EFI files and directories accessible only to root.
     options = [
       "fmask=0077"
       "dmask=0077"
     ];
   };
 
+  #| Fall back to encrypted disk swap after the higher-priority zram swap.
   swapDevices = [
     {
       device = "/dev/mapper/luks-swap";
@@ -67,6 +73,7 @@
     memoryPercent = 33;
   };
 
+  #| Home and the Nix store are subvolumes, not separate partitions.
   fileSystems."/home" = {
     device = "/dev/mapper/luks-root";
     fsType = "btrfs";
