@@ -29,15 +29,4 @@
   #| stateful defaults, not an upgrade counter. Never bump it.
   system.stateVersion = "26.05";
   userconfig.home.stateVersion = "26.05";
-
-  #| ## TODO: Firewall
-  #|
-  #| - [ ] Review which inbound traffic nixpad needs. Test LAN discovery and NetBird
-  #|   before tightening the rules.
-  #|
-  #| ```nix
-  #| networking.firewall.allowedTCPPorts = [ ... ];
-  #| networking.firewall.allowedUDPPorts = [ ... ];
-  #|  networking.firewall.enable = false;
-  #| ```
 }
