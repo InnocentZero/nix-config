@@ -1,6 +1,6 @@
 #| # Desktop look and feel
 #|
-#| I keep the cursor and GTK defaults together and set toolkit hints so Qt and
+#| Keep the cursor and GTK defaults together and set toolkit hints so Qt and
 #| Electron can use Wayland where supported.
 #|
 { pkgs, ... }:

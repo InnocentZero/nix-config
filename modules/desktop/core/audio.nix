@@ -1,6 +1,6 @@
 #| # Desktop audio
 #|
-#| I use PipeWire for desktop audio with ALSA and PulseAudio compatibility, including
+#| Use PipeWire for desktop audio with ALSA and PulseAudio compatibility, including
 #| 32-bit ALSA clients. RTKit lets audio threads get real-time scheduling.
 #|
 {

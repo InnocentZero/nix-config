@@ -1,8 +1,7 @@
 #| # Kitty terminal
 #|
-#| I use Kitty with the Nerd Font variant of JetBrains Mono and keep my colors and
-#| Alt-based shortcuts together. Shell integration lets me jump to a prompt or copy
-#| the last command’s output without selecting it by hand.
+#| Use Kitty with the Nerd Font variant of JetBrains Mono and keep my colors and
+#| Alt-based shortcuts together.
 #|
 { pkgs, ... }:
 

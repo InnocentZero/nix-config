@@ -5,37 +5,37 @@
 #|
 let
   desktopModules = [
-    # Compositor + login
+    #| Compositor + login
     "compositor"
-    # theming
+    #| theming
     "theming"
-    # shell
+    #| shell
     "gui_shell"
-    # notifications
+    #| notifications
     "notifs"
-    # idle daemon and locking
+    #| idle daemon and locking
     "idle_daemon"
-    # portals
+    #| portals
     "portals"
-    # essential stuff + script packages
+    #| essential stuff + script packages
     "essentials"
-    # kitty stuff
+    #| kitty stuff
     "terminal"
-    # polkit + PAM-auth + keyring
+    #| polkit + PAM-auth + keyring
     "security"
-    # clipboard config
+    #| clipboard config
     "clipboard"
-    # nightlight eye protection
+    #| nightlight eye protection
     "nightlight"
-    # pipewire audio
+    #| pipewire audio
     "audio"
-    # fonts and icon themes
+    #| fonts and icon themes
     "fonts"
-    # networkmanager, power profiles, and bluetooth
+    #| networkmanager, power profiles, and bluetooth
     "services"
-    # mtp and keyboard configuration
+    #| mtp and keyboard configuration
     "peripheral_devices"
-    # ssh background tinting
+    #| ssh background tinting
     "desktop_networking"
   ];
 in

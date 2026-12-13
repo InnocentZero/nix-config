@@ -1,7 +1,7 @@
 #| # Nixpad laptop
 #|
-#| I use nixpad as my daily laptop for development and notes, with a Wayland
-#| desktop and Secure Boot.
+#| My daily laptop for development and notes, with a Wayland
+#| desktop and Secure Boot
 #|
 #| - [ ] Test whether nixpad can run without setuid binaries.
 #|
@@ -25,8 +25,7 @@
     nvim.full = true;
   };
 
-  #| Release of this host's first install: a compatibility baseline for
-  #| stateful defaults, not an upgrade counter. Never bump it.
+  #| Release of the host's first install: **DO NOT BUMP**
   system.stateVersion = "26.05";
   userconfig.home.stateVersion = "26.05";
 }

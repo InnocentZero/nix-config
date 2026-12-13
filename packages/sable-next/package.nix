@@ -1,6 +1,6 @@
 #| # Sable Next on stock Electron
 #|
-#| I unpack the architecture-matched, hash-pinned `.deb` and run its ASAR on the
+#| Unpack the architecture-matched, hash-pinned `.deb` and run its ASAR on the
 #| cached nixpkgs Electron. Patch native helpers as needed and point the desktop
 #| entry at the same wrapper as the CLI, so launches behave consistently. The `nix`
 #| package marker lets Nix own updates and desktop files.
@@ -25,8 +25,8 @@
   xdg-utils,
 }:
 
-# Repackages upstream's prebuilt Electron release resources with nixpkgs's
-# Electron 45 (matching NixOS/nixpkgs#573087 until it lands upstream).
+#| Repackages upstream's prebuilt Electron release resources with nixpkgs's
+#| Electron 45 (matching NixOS/nixpkgs#573087 until it lands upstream).
 let
   srcs = {
     x86_64-linux = {

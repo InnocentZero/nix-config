@@ -6,15 +6,8 @@ Need to write a lot more here, but see the literate comments in the source files
 
 ### Nixpad
 
-The [nixpad hardware configuration](hosts/nixpad/hardware-configuration.nix) uses an
-EFI partition, a LUKS-encrypted Btrfs root with `home` and `nix` subvolumes, and a
-separate LUKS-encrypted swap partition. This example allocates 1 GiB for EFI and
-about 16 GiB for swap.
-
-Boot the installer in UEFI mode. **These commands erase the target disk.** Back up your
-files and confirm the device with `lsblk` first. Replace `/dev/nvme0n1` and its partition
-paths if your disk is named differently. On different hardware, also check the initrd
-drivers and CPU settings in the hardware configuration.
+- Boot the installer in UEFI mode. Turn off secure boot.
+- **These commands wipe the target disk. CHECK WITH LSBLK**
 
 ```sh
 sudo sgdisk --clear \
@@ -40,15 +33,26 @@ sudo mount -o subvol=nix,compress=zstd,noatime /dev/mapper/luks-root /mnt/nix
 sudo mount -o fmask=0077,dmask=0077 /dev/disk/by-label/EFI /mnt/boot
 ```
 
-Keep the EFI and LUKS labels as shown: the installed system looks them up by label.
-From the repo root, run `sudo nixos-install --flake .#nixpad`. For Secure Boot and key
-enrollment, see [Laptop boot and recovery](modules/features/boot.nix).
+If it's new hardware, you might need to check the kernel drivers in hardware-config
+and update them before you install from the flake.
+
+From the repo root, run `sudo nixos-install --flake .#nixpad`.
+
+After install, enter setup mode in secure boot UEFI and let lanzaboote do its thing
+
+#### Stuff to run after startup
+
+- rbw needs to register with bitwarden and then login
+- signal needs to login
+- websites login on firefox
+- electronmail login
+- pimsync sync
 
 ### Nixbox
 
-- Start with hardware formatting of the disk. See hardware-configuration.nix for both the disks. Prefer using
-  labels so that you can reuse existing hardware-configuration.nix files.
-  **You will need to change some parts of hardware-config if you're switching hardware!!**
+- Boot the installer in UEFI mode. Turn off secure boot.
+- **These commands wipe the target disk. CHECK WITH LSBLK**
+- **You will need to change some parts of hardware-config if you're switching hardware!!**
 
 On a minimal USB:
 
@@ -77,6 +81,9 @@ sudo mount -o umask=0077 /dev/disk/by-label/EFI /mnt/boot
 ```
 
 - nixbox will have zero open lan ports. You **need** to be connected to the PC or comment out the firewalling
+
+#### Stuff to run after
+
 - netbird: `sudo netbird up --setup-key <insert-key-here> --extra-dns-labels "*.nixbox"`
 
 - To restore from backup:
@@ -118,7 +125,7 @@ sudo systemctl start 'compose-*.service'
 sudo docker exec paperless document_thumbnails
 ```
 
-If, **AND ONLY IF** you're starting from zero:
+If, **AND ONLY IF** you're starting from zero (aka no backups):
 
 - In SFTPGo admin webui
   - create user `innocentzero` and add public key
@@ -159,16 +166,11 @@ If, **AND ONLY IF** you're starting from zero:
 
 ## TODO list
 
-First off, `rg TODO` should be the first step to go.
-
 - [ ] Zero setuid binaries article: https://hedgedoc.grimmauld.de/s/P2_wvU0w58
-- [x] Switch to lix (broke recently, will fix)
-  - [ ] switch to Shenix (my own custom evaluator, in any case cppnix has become faster than lix)
+- [ ] switch to Shenix (my own custom evaluator, in any case cppnix has become faster than lix)
 - [ ] Use a nix DSL if possible (Shen is the way of life)
 - [ ] Rewrite todoman in rust (ongoing)
 - [ ] Fork nixpak and just run things yourself
-- [x] Add ezBookkeeping
-- [x] Add Readeck
 
 ## Basic ideas
 
@@ -178,10 +180,8 @@ Eg: fonts configured in style.css/commands run by a script/keybinds specified in
 
 - EVERYTHING IS SINGLE USER
 - REDUCE MAINTENANCE BURDEN!
+- I have been told this is dendritic but custom? In any case idc lol
 - If writing a script, try to pass the deps to the script
 - In general, try to have the deps of a particular package close to the package config
 - I want to keep options defined close to where I'm using them.
 - I also want to bundle soft deps/logical deps together.
-- ~And I strictly want to use home manager as a dotfile/options configurator and not anything more~
-- ~Set all env variables in environment.sessionVariables instead of user profile to prevent the
-  sheer trauma that is home-manager~

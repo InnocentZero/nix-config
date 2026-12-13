@@ -1,16 +1,14 @@
 #| # One shared account, separate host passwords
 #|
 #| I use the same login name, home directory, and SSH public key on nixpad and
-#| nixbox, so the shared account settings live in one place. Each host supplies
-#| its own password hash: the same account doesn’t mean the same password.
+#| nixbox, so the shared account settings live in one place.
+#| Each host supplies its own password hash.
 #|
 #| I use `userconfig` so a feature can keep its Home Manager settings next to its
-#| system settings without repeating my username. The alias assumes one primary
-#| user; the live ISO reuses the public key but has its own login rules.
+#| system settings without repeating long keys.
 #|
-#| Every field is a typed option, so a typo like `my.user.hashedPasword` or a
-#| host that forgets its password hash fails evaluation instead of slipping
-#| through.
+#| It's typed, so a typo like or a
+#| host that forgets its password hash fails evaluation.
 #|
 {
   lib,
@@ -21,12 +19,12 @@ let
   inherit (lib) mkOption types;
   keys = import ./keys.nix;
   #| Read by the `userconfig` alias at import time, before `config` exists,
-  #| which is why `my.user.name` is read-only.
+  #| which is why `my.user.name` is read-only
   name = "innocentzero";
 in
 {
   imports = [
-    #| Map `userconfig.*` to `home-manager.users.<name>.*`.
+    #| Map `userconfig.*` to `home-manager.users.<name>.*`
     (lib.mkAliasOptionModule [ "userconfig" ] [ "home-manager" "users" name ])
   ];
 

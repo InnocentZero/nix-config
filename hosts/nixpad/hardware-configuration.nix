@@ -1,9 +1,7 @@
 #| # Nixpad hardware and disk layout
 #|
-#| I keep `/`, `/home`, and `/nix` on one LUKS-encrypted Btrfs volume,
-#| with a separate EFI partition. I use disk labels so I can reinstall with
-#| the same layout without updating UUIDs. Disk swap has its own LUKS
-#| partition. See the Nixpad section in the README for fresh-install commands.
+#| This laptop has secure boot, but TPM doesn't store the keys (even with a passphrase)
+#| because the TPM can only store 8 keys and that restricts the number of boot options I get
 #|
 {
   config,
@@ -31,11 +29,11 @@
   boot.extraModulePackages = [ ];
 
   #| Unlock `rootenc` and `swapenc` as `/dev/mapper/luks-root` and
-  #| `/dev/mapper/luks-swap` before mounting filesystems or enabling disk swap.
+  #| `/dev/mapper/luks-swap` before mounting filesystems or enabling disk swap
   boot.initrd.luks.devices."luks-root".device = "/dev/disk/by-label/rootenc";
   boot.initrd.luks.devices."luks-swap".device = "/dev/disk/by-label/swapenc";
 
-  #| Use zstd compression on Btrfs and skip access-time writes.
+  #| Use zstd compression on Btrfs and skip access-time writes
   fileSystems."/" = {
     device = "/dev/mapper/luks-root";
     fsType = "btrfs";
@@ -45,18 +43,18 @@
     ];
   };
 
-  #| The EFI partition stays unencrypted so the firmware can read it.
+  #| The EFI partition stays unencrypted so the firmware can read it
   fileSystems."/boot" = {
     device = "/dev/disk/by-label/EFI";
     fsType = "vfat";
-    #| Keep EFI files and directories accessible only to root.
+    #| Keep EFI files and directories accessible only to root
     options = [
       "fmask=0077"
       "dmask=0077"
     ];
   };
 
-  #| Fall back to encrypted disk swap after the higher-priority zram swap.
+  #| Fall back to encrypted disk swap after the higher-priority zram swap
   swapDevices = [
     {
       device = "/dev/mapper/luks-swap";
@@ -64,7 +62,7 @@
     }
   ];
 
-  #| Trade some CPU and RAM for fewer trips to slower encrypted disk swap.
+  #| Trade some CPU and RAM for fewer trips to slower encrypted disk swap
   zramSwap = {
     enable = true;
     algorithm = "zstd";
@@ -73,7 +71,7 @@
     memoryPercent = 33;
   };
 
-  #| Home and the Nix store are subvolumes, not separate partitions.
+  #| Home and the Nix store are subvolumes, not separate partitions
   fileSystems."/home" = {
     device = "/dev/mapper/luks-root";
     fsType = "btrfs";
@@ -95,7 +93,7 @@
   };
 
   hardware.graphics.enable = true;
-  #| Keep 32-bit graphics support for Steam and older apps.
+  #| Keep 32-bit graphics support for Steam and older apps
   hardware.graphics.enable32Bit = true;
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";

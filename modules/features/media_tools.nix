@@ -1,6 +1,6 @@
 #| # On-demand media tools
 #|
-#| I run interactive tools on nixbox next to the media files and forward the windows
+#| Run interactive tools on nixbox next to the media files and forward the windows
 #| with Waypipe. That avoids copying the library to the laptop or running the tools
 #| as daemons; shared libraries stay in Compose.
 #|
@@ -125,20 +125,7 @@ in
 
       activation.calibreSetup =
         inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ]
-          #| **Embedded payload** (L1 is the first line after the opening delimiter):
-          #| - **L1:** Ensure default Calibre library dir exists (even before tmpfiles runs).
-          #| - **L2:** Invoke `calibre-debug` via HM's `run` helper (respects dry-run).
-          #| - **L3:** Pass `CALIBRE_CONFIG_DIRECTORY`.
-          #| - **L4:** Pass `CALIBRE_CACHE_DIRECTORY`.
-          #| - **L5:** Run inline Python inside pinned Calibre's interpreter.
-          #| - **L6:** Import Calibre's `prefs` API.
-          #| - **L7:** Check whether `library_path` is still unset.
-          #| - **L8:** Default `library_path` to `calibreDataDir` without clobbering existing choices.
-          #| - **L9:** Close inline Python argument.
-          #| - **L10:** Second `run` command for plugin installation.
-          #| - **L11:** Pass `CALIBRE_CONFIG_DIRECTORY`.
-          #| - **L12:** Pass `CALIBRE_CACHE_DIRECTORY`.
-          #| - **L13:** Install pinned FanFicFare ZIP into Calibre's writable config dir.
+          #| Add fanficfare to Calibre
           ''
             run mkdir -p "${calibreDataDir}"
             run env \

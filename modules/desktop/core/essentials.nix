@@ -1,7 +1,6 @@
 #| # Desktop launcher and tools
 #|
-#| I keep file and URL openers, `.desktop` handling, and XDG desktop folders on the
-#| laptop. Home Manager handles those folders, and the Nushell launcher carries its
+#| The Nushell launcher carries its
 #| runtime tools so it works outside my interactive shell. I stick with `systemd-run`
 #| because switching to Niri’s `spawn-sh` didn’t show a clear speedup.
 #|
@@ -22,7 +21,7 @@ let
     mkNuScript
     ;
 in
-# essential software
+#| essential software
 {
   environment.systemPackages = with pkgs; [
     nautilus

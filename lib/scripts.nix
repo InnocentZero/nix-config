@@ -1,8 +1,8 @@
 #| # Nushell script packaging
 #|
-#| I use `mkNuScript` to turn a checked-in `.nu` file into a command. I list
+#| Builder for nu scripts. List
 #| the tools it calls in `runtimeInputs` so the script doesn’t depend on them
-#| already being on my `PATH`.
+#| already being on my `PATH`
 #|
 { pkgs, lib }:
 
@@ -10,7 +10,7 @@
   mkNuScript =
     {
       file,
-      #| Extra tools to prepend to `PATH` when the script runs.
+      #| Extra tools to prepend to `PATH` when the script runs
       runtimeInputs ? [ ],
     }:
 
@@ -20,8 +20,6 @@
         inherit name;
         destination = "/bin/${name}";
         executable = true;
-        #| **L1:** Use the Nix store’s Nushell as the interpreter.
-        #| **L2:** Copy the script body verbatim.
         text = ''
           #!${lib.getExe pkgs.nushell}
           ${builtins.readFile file}
@@ -36,14 +34,12 @@
 
       nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
 
-      #| **L1:** Wrap the installed command.
-      #| **L2:** Put the declared tools and Nushell ahead of the caller’s `PATH`.
       postBuild = ''
         wrapProgram $out/bin/${name} \
           --prefix PATH : "${lib.makeBinPath (runtimeInputs ++ [ pkgs.nushell ])}"
       '';
 
-      #| Lets `lib.getExe` find the command.
+      #| Lets `lib.getExe` find the command
       meta.mainProgram = name;
     };
 }

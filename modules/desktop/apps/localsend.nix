@@ -1,9 +1,8 @@
 #| # LocalSend for nearby transfers
 #|
-#| I use LocalSend for quick LAN transfers and SSH or SFTPGo for long-lived access to
-#| nixbox. The desktop app handles discovery without shipping a second CLI or
-#| maintaining a custom Flutter build.
-#| I pass the wrapped package straight to the NixOS program so only the sandboxed
+#| quick LAN transfers and SSH or SFTPGo for long-lived access to
+#| nixbox.
+#| Pass the wrapped package straight to the NixOS program so only the sandboxed
 #| copy is installed. It can use the network for LAN discovery, but file writes are
 #| limited to app storage, Downloads, and portal grants.
 #|
@@ -56,7 +55,7 @@ let
               (sloth.mkdir (sloth.concat' sloth.xdgDataHome "/${appId}"))
               (sloth.mkdir (sloth.concat' sloth.xdgCacheHome "/${appId}"))
               (sloth.mkdir sloth.xdgDownloadDir)
-              # For document portal to actually work
+              #| For document portal to actually work
               [
                 (sloth.concat [
                   sloth.runtimeDir

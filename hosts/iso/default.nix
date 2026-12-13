@@ -15,7 +15,7 @@
 }:
 
 let
-  #| Plain key data only; the installer has its own accounts.
+  #| keys data used with nixos and root users
   keys = import (inputs.self + "/modules/base/users/keys.nix");
 in
 {
@@ -25,8 +25,8 @@ in
 
   networking.hostName = "nixos-installer";
 
-  # Advertise nixos-installer.local via mDNS so headless installs work without
-  # plugging in a monitor just to read the DHCP IP.
+  #| Advertise nixos-installer.local via mDNS so headless installs work without
+  #| plugging in a monitor just to read the DHCP IP
   services.avahi = {
     enable = true;
     nssmdns4 = true;
@@ -56,7 +56,7 @@ in
   boot.loader.timeout = lib.mkForce 3;
 
   isoImage = {
-    # Avoid graphical GRUB framebuffer freezes on picky UEFI firmwares (e.g. NUC).
+    #| Avoid graphical GRUB framebuffer freezes on picky UEFI firmwares (e.g. NUC).
     forceTextMode = true;
     grubTheme = null;
     squashfsCompression = "zstd -Xcompression-level 6";
@@ -67,6 +67,7 @@ in
     "flakes"
   ];
 
+  #| Bunch of useful first-boot + recovery tools
   environment.systemPackages = with pkgs; [
     btrfs-progs
     cryptsetup

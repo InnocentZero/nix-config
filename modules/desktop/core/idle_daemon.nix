@@ -1,6 +1,6 @@
 #| # Idle warning and lock screen
 #|
-#| I warn before suspending, then ask logind to lock before the machine sleeps.
+#| Warn before suspending, then ask logind to lock before the machine sleeps.
 #| Hyprlock shows time, date, notifications, and the battery on the lock screen.
 #|
 {
@@ -12,7 +12,7 @@
 
 lib.mkMerge [
   {
-    # idle daemon
+    #| idle daemon
     userconfig.services.hypridle = {
       enable = true;
       settings = {
@@ -37,7 +37,7 @@ lib.mkMerge [
 
   }
   {
-    # locker
+    #| locker
     programs.hyprlock.enable = true;
 
     userconfig.programs.hyprlock = {
@@ -120,19 +120,6 @@ lib.mkMerge [
 
           {
             monitor = "";
-            #| **Embedded payload** (L1 is the first line after the opening delimiter):
-            #| - **L1:** Poll every 3 minutes using store Nushell.
-            #| - **L2:** Query active notifications via `makoctl list`.
-            #| - **L3:** Split output into lines.
-            #| - **L4:** Keep lines containing `Notification` (one per item).
-            #| - **L5:** Count matching lines into `$count`.
-            #| - **L6:** Handle zero notifications.
-            #| - **L7:** Print bell glyph + `"No notifications"`.
-            #| - **L8:** Handle singular count.
-            #| - **L9:** Print bell glyph + `"1 notification"`.
-            #| - **L10:** Handle plural counts.
-            #| - **L11:** Print bell glyph + interpolated plural count.
-            #| - **L12:** Close conditional and quoted command string.
             text = ''
               cmd[update:180000] ${lib.getExe pkgs.nushell} -c '\
                    let count = ${lib.getExe' pkgs.mako "makoctl"} list \
@@ -157,13 +144,9 @@ lib.mkMerge [
 
           {
             monitor = "";
-            #| **Embedded payload** (L1 is the first line after the opening delimiter):
-            #| - **L1:** Poll every 60s via store Bash.
-            #| - **L2:** Read capacity percentage from `/sys/class/power_supply/BAT1/capacity`.
-            #| - **L3:** Print battery icon + `%` (`''${b}` escapes Nix interpolation for Bash).
             text = ''
               cmd[update:60000] "${lib.getExe pkgs.bash}" -c '\
-                                 b=$(cat /sys/class/power_supply/BAT1/capacity);\
+                                 b=$(cat /sys/class/power_supply/BAT0/capacity);\
                                         echo "🔋 ''${b}%"'
             '';
             font_size = 22;

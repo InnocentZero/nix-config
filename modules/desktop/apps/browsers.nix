@@ -1,11 +1,10 @@
 #| # Browser sandboxes
 #|
 #| I run LibreWolf and Firefox from their upstream binaries. They ship their own NSS
-#| trust roots, so the wrappers don’t need the host CA bundle. Nixpkgs source builds
-#| use system NSS and p11-kit; check HTTPS and the trust provider before switching
-#| variants.
+#| trust roots, so the wrappers don’t need the host CA bundle.
 #| I keep Tor Browser separate: it gets neither host font injection nor writable host
-#| profile mounts. The sandbox isn’t an anonymity guarantee.
+#| profile mounts. The sandbox isn’t an anonymity guarantee, just an additional layer
+#| of protection.
 #|
 {
   pkgs,
@@ -23,7 +22,7 @@ let
   #| Local overrides add the same starter extensions to fresh profiles without a
   #| global overlay or managed profile. LibreWolf also gets NoScript. AMO supplies
   #| the latest XPI, so policy is declarative but the downloaded version isn’t
-  #| pinned.
+  #| pinned. This is fine by me, extensions, especially uBO, should be the newest.
   #|
   mkExtension = slug: {
     install_url = "https://addons.mozilla.org/firefox/downloads/latest/${slug}/latest.xpi";
@@ -50,7 +49,7 @@ let
   };
 in
 lib.mkMerge [
-  # Librewolf
+  #| Librewolf
   {
     environment.systemPackages = [
       (mkNixPak {
@@ -91,7 +90,7 @@ lib.mkMerge [
                 (sloth.mkdir (sloth.concat' sloth.xdgDataHome "/librewolf"))
                 (sloth.mkdir (sloth.concat' sloth.xdgStateHome "/librewolf"))
                 (sloth.mkdir (sloth.concat' sloth.xdgCacheHome "/librewolf"))
-                # For document portal to actually work
+                #| For document portal to actually work
                 [
                   (sloth.concat [
                     sloth.runtimeDir
@@ -123,7 +122,7 @@ lib.mkMerge [
       }).config.env
     ];
   }
-  # Firefox
+  #| Firefox
   {
     environment.systemPackages = [
       (mkNixPak {
@@ -137,7 +136,6 @@ lib.mkMerge [
             #| Pass the host font list and bundle tzdata with explicit `TZ` and
             #| `TZDIR` to avoid missing glyphs and wrong local times. Wayland,
             #| PipeWire, and the document portal cover capture and file access
-            #| without X11 or a broad home mount.
             #|
             app.package = firefoxPkg;
             flatpak.appId = appId;
@@ -180,12 +178,12 @@ lib.mkMerge [
                 (sloth.mkdir (sloth.concat' sloth.xdgDataHome "/mozilla"))
                 (sloth.mkdir (sloth.concat' sloth.xdgStateHome "/mozilla"))
                 (sloth.mkdir (sloth.concat' sloth.xdgCacheHome "/mozilla"))
-                # For document portal to actually work
+                #| For document portal to actually work
                 [
                   (sloth.concat [
                     sloth.runtimeDir
                     "/doc"
-                    #| Expose only documents the portal granted to this app.
+                    #| Expose only documents the portal granted to this app
                     "/by-app"
                     "/${appId}"
                   ])
@@ -218,7 +216,7 @@ lib.mkMerge [
       (mkNixPak {
         config = { pkgs, ... }: {
           #| Separate Tor profile and font policy; don’t inherit the daily browser
-          #| grants.
+          #| grants
           app.package = pkgs.tor-browser;
 
           flatpak.appId = "org.torproject.torbrowser";

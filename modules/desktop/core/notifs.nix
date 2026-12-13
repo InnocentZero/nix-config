@@ -1,13 +1,14 @@
 #| # Desktop notifications
 #|
 #| I use Mako for desktop notifications. The idle daemon’s warning gets its own
-#| prominent style so it doesn’t blend in with ordinary messages.
+#| prominent style so it doesn’t blend in with ordinary messages. I prefer Mako
+#| over the usual ashell notifs so that blocking mako doesn't block everything
 #|
 { pkgs, ... }:
 
 {
   environment.systemPackages = with pkgs; [
-    # Need it for scripts and such
+    #| Need it for scripts and such
     libnotify
   ];
 

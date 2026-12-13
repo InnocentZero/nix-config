@@ -1,11 +1,9 @@
 #| # Headless server basics
 #|
-#| I keep SSH and HTTP on NetBird, not the ordinary LAN. That lets me verify private
+#| Keep SSH and HTTP on NetBird, not the ordinary LAN. That verifies private
 #| SSH and DNS before starting the app stack. SSH requires a key and disallows root;
 #| wildcard names are enrolled separately and don’t grant access on their own.
-#| I disable sleep to keep nixbox reachable while it’s running. Compose and Glance
-#| use system services, so I don’t need user lingering; `run0` needs Polkit, not a
-#| persistent user session.
+#| Disable sleep to keep nixbox reachable while it’s running. `run0` needs Polkit
 #|
 { config, lib, ... }:
 

@@ -1,6 +1,6 @@
 #| # Wayland clipboard
 #|
-#| I keep clipboard history in Cliphist and use `wl-clipboard` for copying and
+#| Keep clipboard history in Cliphist and use `wl-clipboard` for copying and
 #| pasting from scripts. The history watcher starts with the graphical session rather
 #| than every login.
 #|

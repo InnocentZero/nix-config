@@ -1,11 +1,10 @@
 #| # Ashell and wallpaper
 #|
-#| I use Ashell for status, controls, and idle inhibition, but keep Mako for
+#| Ashell for status, controls, and idle inhibition, but keep Mako for
 #| dismissing notifications and showing the lock warning. Ashell’s inhibitor avoids a
-#| separate systemd workaround. I set themes per app rather than using Stylix just to
-#| align a few colors.
-#| I build `skwd-wall` against the host’s package set because its upstream flake output
-#| evaluates another nixpkgs.
+#| separate systemd workaround.
+#| Build `skwd-wall` against the host’s package set because its upstream flake output
+#| evaluates another nixpkgs. This prevents multi-nixpkgs eval
 #|
 {
   inputs,
@@ -143,6 +142,6 @@ in
       };
     };
   };
-  # Wallpaper
+  #| Wallpaper
   services.skwd-deck.enable = true;
 }

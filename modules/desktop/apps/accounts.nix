@@ -6,7 +6,7 @@
 #| `pimsync` is the only one that connects to Radicale on nixbox.
 #|
 #|  For sync, I enter the password in Zenity rather than relying on Bitwarden
-#|  or putting credentials in Nix, since my password is something I remember anyways.
+#|  since my password is something I remember anyways.
 #|
 {
   pkgs,
@@ -23,7 +23,7 @@ let
   xdg = config.userconfig.xdg;
   calPath = "${xdg.dataHome}/Calendars";
   cardPath = "${xdg.dataHome}/Contacts";
-  #| Share one offline sandbox policy; each tool adds only the DAV directories it needs.
+  #| Share one offline sandbox policy; each tool adds only the DAV directories it needs
   mkPimPak =
     {
       name,
@@ -35,7 +35,7 @@ let
     }:
     (mkNixPak {
       config =
-        #| Resolve sandbox home and XDG paths at launch, not while building.
+        #| Resolve sandbox home and XDG paths at launch
         { sloth, ... }:
         {
           app = {
@@ -49,7 +49,7 @@ let
             network = false;
             shareIpc = false;
             dieWithParent = true;
-            #| Keep terminal job control working inside the sandbox.
+            #| Keep terminal job control working inside the sandbox
             sharePgid = true;
 
             bind = {
@@ -89,7 +89,7 @@ let
       calPath
       cardPath
     ];
-    #| Expose the named time zones Khal needs to resolve `TZ`.
+    #| Expose the named time zones Khal needs to resolve `TZ`
     ro = [ "/etc/zoneinfo" ];
     env = {
       #| Set the host time zone explicitly because the sandbox changes how `/etc/localtime` appears.
@@ -102,12 +102,11 @@ let
     package = pkgs.khard;
     extraRw = [ cardPath ];
   };
-  #| Keep sync permissions separate from the offline editors.
-  #| If sync returns HTTP 502 after a rebuild, check Radicale and Caddy before loosening the sandbox.
+  #| Keep sync permissions separate from the offline editors
   pimsync =
     (mkNixPak {
       config =
-        #| Resolve sandbox home and XDG paths at launch, not while building.
+        #| Resolve sandbox home and XDG paths at launch
         { sloth, ... }:
         let
           appId = "nl.whynothugo.pimsync";
@@ -116,7 +115,7 @@ let
           app.package = pkgs.pimsync;
           flatpak.appId = appId;
 
-          #| Zenity runs inside the sandbox, so grant its bus names here.
+          #| Zenity runs inside the sandbox, so grant its bus names here
           dbus.policies = {
             "${appId}" = "own";
             "${appId}.*" = "own";
@@ -128,14 +127,15 @@ let
 
           gpu.enable = true;
           fonts.enable = true;
-          #| Expose the CA bundle for rustls initialization; this does not turn HTTP into HTTPS.
+          #| Expose the CA bundle for rustls initialization
+          #| Apparantly rustls needs this unconditionally
           etc.sslCertificates.enable = true;
 
           bubblewrap = {
             network = true;
             shareIpc = true;
             dieWithParent = true;
-            #| Keep terminal job control working inside the sandbox.
+            #| Keep terminal job control working inside the sandbox
             sharePgid = true;
 
             bind = {
@@ -158,7 +158,7 @@ let
               ];
             };
 
-            #| Let the in-sandbox password dialog open a window.
+            #| Let the in-sandbox password dialog open a window
             sockets.wayland = true;
 
             tmpfs = [
@@ -195,7 +195,7 @@ let
   };
   pimsyncSettings = {
     enable = true;
-    #| Sync all discovered collections without maintaining a separate list.
+    #| Sync all discovered collections without maintaining a separate list
     extraPairDirectives = [
       {
         name = "collections";
@@ -216,7 +216,7 @@ in
       khal = {
         package = khal;
         enable = true;
-        #| Display events in the host time zone and use it for events without one.
+        #| Display events in the host time zone and use it for events without one
         locale = {
           local_timezone = config.time.timeZone;
           default_timezone = config.time.timeZone;
@@ -233,7 +233,7 @@ in
           };
           general = {
             default_action = "list";
-            #| Use bare Neovim so contact edits don’t depend on host plugins or write ShaDa state.
+            #| Use bare Neovim so contact edits don’t depend on host plugins or write ShaDa state
             editor = [
               (lib.getExe pkgs.neovim)
               "-u"
@@ -252,7 +252,7 @@ in
     };
 
     accounts = {
-      #| Add client settings without replacing the local and remote endpoints.
+      #| Add client settings without replacing the local and remote endpoints
       calendar = lib.recursiveUpdate caldavAccount {
         accounts.cal.khal = {
           enable = true;
@@ -262,7 +262,8 @@ in
       };
 
       contact = lib.recursiveUpdate carddavAccount {
-        #| Use the synced `Contacts` collection for birthdays in Khal.
+        #| Use the synced `Contacts` collection for birthdays in Khal
+        #| GOD I LOVE NAMED COLLECTIONS!
         accounts.card.khal = {
           enable = true;
           collections = [ "Contacts" ];

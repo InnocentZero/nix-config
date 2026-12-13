@@ -1,6 +1,6 @@
 #| # Notes and documents
 #|
-#| I keep the tools for writing, formatting, and previewing notes together on my
+#| Keep the tools for writing, formatting, and previewing notes together on my
 #| laptop, separate from the shared CLI setup.
 #|
 {
@@ -13,7 +13,7 @@
     zk
     pandoc
 
-    # For doc/report based stuff
+    #| For doc/report based stuff
     typst
     typstyle
     tinymist

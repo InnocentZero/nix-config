@@ -1,8 +1,6 @@
 #| # Sandboxed messaging apps
 #|
-#| I run Sable, ElectronMail, and Signal in separate sandboxes. App-specific storage
-#| keeps settings such as ElectronMail’s CSS out of the global theme, and matching
-#| desktop IDs make portal attachments and capture rules work.
+#| Sable, ElectronMail, and Signal in separate sandboxes.
 {
   pkgs,
   lib,
@@ -15,7 +13,7 @@ let
   };
 in
 lib.mkMerge [
-  # Matrix
+  #| Matrix
   {
     environment.systemPackages = [
       (mkNixPak {
@@ -27,7 +25,7 @@ lib.mkMerge [
           in
           {
             app.package = pkgs."${appName}";
-            #| Match the desktop/portal ID even though NixPak runs the package.
+            #| Match the desktop/portal ID even though NixPak runs the package
             flatpak.appId = appId;
 
             dbus.policies = {
@@ -57,12 +55,12 @@ lib.mkMerge [
                 (sloth.mkdir (sloth.concat' sloth.xdgStateHome "/${appId}"))
                 (sloth.mkdir (sloth.concat' sloth.xdgCacheHome "/${appId}"))
                 sloth.xdgDownloadDir
-                # For document portal to actually work
+                #| For document portal to actually work
                 [
                   (sloth.concat [
                     sloth.runtimeDir
                     "/doc"
-                    #| Scope document access to grants for this app.
+                    #| Scope document access to grants for this app
                     "/by-app"
                     "/${appId}"
                   ])
@@ -84,21 +82,24 @@ lib.mkMerge [
       }).config.env
     ];
   }
-  # Protonmail
-  # Additionally, add the following CSS:
-  # @media only screen {
-  #   .editor-textarea {
-  #     background-image: linear-gradient(
-  #     to right,
-  #     transparent 0,
-  #     transparent calc(80ch - 1px),
-  #     rgb(255, 255, 255) calc(80ch - 1px),
-  #     rgb(255, 255, 255) 80ch,
-  #     transparent 80ch
-  #   );
-  #   background-repeat: no-repeat;
-  #   }
-  # }
+  #| Protonmail
+  #| Additionally, add the following CSS:
+  #|
+  #| ```css
+  #| @media only screen {
+  #|   .editor-textarea {
+  #|     background-image: linear-gradient(
+  #|     to right,
+  #|     transparent 0,
+  #|     transparent calc(80ch - 1px),
+  #|     rgb(255, 255, 255) calc(80ch - 1px),
+  #|     rgb(255, 255, 255) 80ch,
+  #|     transparent 80ch
+  #|   );
+  #|   background-repeat: no-repeat;
+  #|   }
+  #| }
+  #| ```
   {
     environment.systemPackages = [
       (mkNixPak {
@@ -107,10 +108,11 @@ lib.mkMerge [
           let
             appName = "electron-mail";
             appId = "com.github.vladimiry.ElectronMail";
+            tmpDir = sloth.concat' sloth.xdgCacheHome "/${appName}/tmp";
           in
           {
             app.package = pkgs."${appName}";
-            #| Match the desktop/portal ID even though NixPak runs the package.
+            #| Match the desktop/portal ID even though NixPak runs the package
             flatpak.appId = appId;
 
             dbus.policies = {
@@ -132,18 +134,22 @@ lib.mkMerge [
               newSession = true;
               dieWithParent = true;
 
+              #| Let separate launches read the same Electron singleton socket
+              env.TMPDIR = tmpDir;
+
               bind.rw = [
                 (sloth.mkdir (sloth.concat' sloth.xdgConfigHome "/${appName}"))
                 (sloth.mkdir (sloth.concat' sloth.xdgDataHome "/${appName}"))
                 (sloth.mkdir (sloth.concat' sloth.xdgStateHome "/${appName}"))
                 (sloth.mkdir (sloth.concat' sloth.xdgCacheHome "/${appName}"))
+                (sloth.mkdir tmpDir)
                 sloth.xdgDownloadDir
-                # For document portal to actually work
+                #| For document portal to actually work
                 [
                   (sloth.concat [
                     sloth.runtimeDir
                     "/doc"
-                    #| Scope document access to grants for this app.
+                    #| Scope document access to grants for this app
                     "/by-app"
                     "/${appId}"
                   ])
@@ -159,12 +165,14 @@ lib.mkMerge [
                 pulse = true;
                 wayland = true;
               };
+
+              tmpfs = [ "/tmp" ];
             };
           };
       }).config.env
     ];
   }
-  # Signal
+  #| Signal
   {
     userconfig.systemd.user.services.signal-tray = {
       Unit = {
@@ -186,26 +194,27 @@ lib.mkMerge [
           { pkgs, sloth, ... }:
           let
             appId = "org.signal.Signal";
+            tmpDir = sloth.concat' sloth.xdgCacheHome "/Signal/tmp";
           in
           {
             app.package = pkgs.signal-desktop;
-            #| Match the desktop/portal ID even though NixPak runs the package.
+            #| Match the desktop/portal ID even though NixPak runs the package
             flatpak.appId = appId;
 
             dbus.policies = {
-              # For power management, inhibiting sleep
+              #| For power management, inhibiting sleep
               "org.freedesktop.PowerManagement" = "talk";
               "org.freedesktop.ScreenSaver" = "talk";
               "org.gnome.SessionManager" = "talk";
 
-              # Screenshare
+              #| Screenshare
               "org.freedesktop.portal.Desktop" = "talk";
 
-              # Secrets storage
+              #| Secrets storage
               "org.freedesktop.secrets" = "talk";
               "org.kde.kwalletd6" = "talk";
 
-              # tray icons/notifs
+              #| tray icons/notifs
               "com.canonical.AppMenu.Registrar" = "talk";
               "com.canonical.Unity" = "talk";
               "com.canonical.indicator.application" = "talk";
@@ -223,24 +232,26 @@ lib.mkMerge [
               newSession = true;
               dieWithParent = true;
 
+              env.TMPDIR = tmpDir;
+
               bind.rw = [
                 (sloth.mkdir (sloth.concat' sloth.xdgConfigHome "/Signal"))
                 (sloth.mkdir (sloth.concat' sloth.xdgDataHome "/Signal"))
                 (sloth.mkdir (sloth.concat' sloth.xdgStateHome "/Signal"))
                 (sloth.mkdir (sloth.concat' sloth.xdgCacheHome "/Signal"))
-                # For document portal to actually work
+                #| For document portal to actually work
                 [
                   (sloth.concat [
                     sloth.runtimeDir
                     "/doc"
-                    #| Scope document access to grants for this app.
+                    #| Scope document access to grants for this app
                     "/by-app"
                     "/${appId}"
                   ])
                   (sloth.concat' sloth.runtimeDir "/doc")
                 ]
-                # Signal creates a singleton socket in /tmp
-                "/tmp"
+                #| Signal creates a singleton socket in /tmp
+                (sloth.mkdir tmpDir)
               ];
 
               bind.dev = [

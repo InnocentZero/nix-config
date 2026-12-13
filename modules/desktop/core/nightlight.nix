@@ -3,8 +3,6 @@
 #| I use a fixed dawn and dusk schedule to warm the display without location
 #| detection.
 #|
-_:
-
 {
   userconfig.services.gammastep = {
     enable = true;

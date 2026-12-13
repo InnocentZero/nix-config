@@ -1,7 +1,7 @@
 #| # Git and Jujutsu signing
 #|
-#| I share my commit identity and trusted public keys across both machines, so either
-#| can verify signatures. Only nixpad signs because that’s where my SSH agent runs;
+#| Share commit identity and trusted public keys across both machines, so either
+#| can verify signatures. Only nixpad signs because that’s where the SSH agent runs;
 #| nixbox can still commit without it.
 #|
 {
@@ -22,8 +22,6 @@
         name = "InnocentZero";
       };
       signingPublicKey = config.my.user.signingPubkey;
-      #| **Embedded payload** (L1 is the first line after the opening delimiter):
-      #| - **L1:** Map author email principal to trusted Ed25519 public key.
       allowedSigners = pkgs.writeText "allowed_signers" ''
         ${user.email} ${signingPublicKey}
       '';
@@ -38,8 +36,8 @@
             gpg.ssh.allowedSignersFile = "${allowedSigners}";
           }
           (lib.mkIf config.my.vcs.signCommits {
-            # "key::" + a public key makes ssh-keygen ask the agent to sign,
-            # so there is no passphrase prompt per commit
+            #| "key::" + a public key makes ssh-keygen ask the agent to sign,
+            #| so there is no passphrase prompt per commit
             user.signingKey = "key::${signingPublicKey}";
             commit.gpgsign = true;
             tag.gpgSign = true;
@@ -58,8 +56,8 @@
             signing = {
               backend = "ssh";
               key = signingPublicKey;
-              # don't re-sign on every rewrite (rebase, squash, ...);
-              # commits are signed once, when pushed
+              #| don't re-sign on every rewrite (rebase, squash, ...);
+              #| commits are signed once, when pushed
               behavior = "drop";
             };
             revsets.git-sign-on-push = "~signed() & mine()";

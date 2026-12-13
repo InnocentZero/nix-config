@@ -1,6 +1,6 @@
 #| # Desktop prompts and keyring
 #|
-#| I use Soteria for graphical Polkit prompts and GNOME Keyring for apps that need
+#| Use Soteria for graphical Polkit prompts and GNOME Keyring for apps that need
 #| Secret Service. Polkit itself belongs in the shared base, and I leave the
 #| keyring’s SSH agent off so `rbw` handles keys and signing.
 #|

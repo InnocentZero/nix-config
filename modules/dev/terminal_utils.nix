@@ -1,6 +1,6 @@
 #| # Shared terminal utilities
 #|
-#| I keep everyday CLI tools on both hosts rather than maintaining two lists.
+#| Keep everyday CLI tools on both hosts rather than maintaining two lists.
 #| `bottom` already covers process monitoring; desktop openers and portals belong to
 #| the desktop role. A command needed by just one script belongs in its
 #| `runtimeInputs`.
@@ -10,33 +10,33 @@
 lib.mkMerge [
   {
     environment.systemPackages = with pkgs; [
-      # archive utilities
+      #| archive utilities
       zip
       unzip
       _7zip-zstd
       gnutar
 
-      # fallback editor (nano ewww)
+      #| fallback editor (nano ewww)
       vim
 
-      # Basic utilities
+      #| Basic utilities
       fd
       zoxide
       ripgrep
       fclones
       bottom
 
-      # lol, lmao even
+      #| lol, lmao even
       fastfetch
       nyancat
 
-      # multimedia swiss army knives
+      #| multimedia swiss army knives
       imagemagick
       ffmpeg
     ];
   }
 
-  # pagers
+  #| pagers
   {
     environment.systemPackages = with pkgs; [
       bat

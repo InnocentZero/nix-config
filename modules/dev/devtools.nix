@@ -1,6 +1,6 @@
 #| # Workstation development tools
 #|
-#| I keep debuggers, profilers, and development containers on the laptop. Distrobox
+#| Keep debuggers, profilers, and development containers on the laptop. Distrobox
 #| uses Podman, but `docker` and its socket still belong to Docker so workloads don’t
 #| silently switch engines. Docker group membership is effectively root access.
 #|
@@ -12,20 +12,17 @@
 }:
 
 lib.mkMerge [
-  # debuggers
+  #| debuggers
   {
     environment.systemPackages = with pkgs; [
       gdb
-      # This is gdb wrapped with gef, not the standalone script
+      #| This is gdb wrapped with gef, not the standalone script
       gef
       rr
     ];
 
     userconfig.xdg.configFile = {
       "gdb/gdbearlyinit".text = "set startup-quietly on ";
-      #| **Embedded payload** (L1 is the first line after the opening delimiter):
-      #| - **L1:** Intel syntax for x86 disassembly.
-      #| - **L2:** Disable automatic remote debuginfod fetches.
       "gdb/gdbinit".text = ''
         set disassembly-flavor intel
         set debuginfod enabled off
@@ -38,7 +35,7 @@ lib.mkMerge [
     userconfig.home.sessionVariables.GDBHISTFILE = "${config.userconfig.xdg.stateHome}/gdb/history";
   }
 
-  # virtualisation
+  #| virtualisation
   {
     virtualisation = {
       docker.enable = true;
@@ -57,22 +54,22 @@ lib.mkMerge [
     environment.systemPackages = [ pkgs.distrobox ];
   }
 
-  # everything else
+  #| everything else
   {
     environment.systemPackages = with pkgs; [
 
-      # perf (duh)
+      #| perf (duh)
       perf
       hyperfine
 
-      # memory checks (unsafe rust go brr)
+      #| memory checks (unsafe rust go brr)
       valgrind
 
-      # remote managers
+      #| remote managers
       forgejo-cli
       github-cli
 
-      # why not lol :p
+      #| why not lol :p actually pretty useful
       tokei
     ];
   }

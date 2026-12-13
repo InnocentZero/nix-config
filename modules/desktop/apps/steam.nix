@@ -1,6 +1,6 @@
 #| # Steam compatibility sandbox
 #|
-#| I give Steam a fake home and grant it X11, Wayland, and broader device access than
+#| Give Steam a fake home and grant it X11, Wayland, and broader device access than
 #| ordinary apps because older games need them. The usual NixPak GPU option doesn’t
 #| expose 32-bit OpenGL, so the wrapper binds the driver directory supplied by the
 #| laptop’s 32-bit graphics setting.
@@ -41,6 +41,7 @@ let
         bubblewrap = {
           network = true;
           shareIpc = true;
+          env.TZ = "Asia/Kolkata";
 
           bind.rw = [
             [
@@ -58,6 +59,10 @@ let
             #| - [ ] Add `gpu.32bit.enable` to NixPak to replace this manual bind.
             "/run/opengl-driver-32"
             (sloth.mkdir (sloth.concat' sloth.xdgDataHome "/icons"))
+            [
+              "${pkgs.tzdata}/share/zoneinfo"
+              "/etc/zoneinfo"
+            ]
           ];
 
           apivfs = {

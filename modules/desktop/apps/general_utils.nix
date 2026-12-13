@@ -1,8 +1,8 @@
 #| # Sandboxed desktop utilities
 #|
-#| I sandbox document viewing, notes, image editing, and video playback separately so
+#| Sandbox document viewing, notes, image editing, and video playback separately so
 #| each gets the files and desktop access it needs. Celluloid keeps networking for
-#| online playback; the local editors and viewers stay offline.
+#| online playback; the local editors and viewers stay offline
 #|
 {
   pkgs,
@@ -24,7 +24,7 @@ let
 in
 {
   environment.systemPackages = [
-    # Document viewer
+    #| Document viewer
     (mkNixPak {
       config =
         { pkgs, sloth, ... }:
@@ -79,7 +79,7 @@ in
         };
     }).config.env
 
-    # Note taking
+    #| Note taking
     (mkNixPak {
       config =
         { pkgs, sloth, ... }:
@@ -145,7 +145,7 @@ in
         };
     }).config.env
 
-    # Media viewer
+    #| Media viewer
     (mkNixPak {
       config =
         { pkgs, sloth, ... }:
@@ -153,7 +153,7 @@ in
           appId = "io.github.celluloid_player.Celluloid";
         in
         {
-          #| Keep network access for video streams and yt-dlp.
+          #| Keep network access for video streams and yt-dlp
           app.package = pkgs.celluloid;
           flatpak.appId = appId;
 
@@ -170,7 +170,7 @@ in
           fonts.enable = true;
 
           bubblewrap = {
-            # For letting yt-dlp work nicely and letting me watch yt videos locally
+            #| For letting yt-dlp work nicely and letting me watch yt videos locally
             network = true;
             shareIpc = true;
 
@@ -206,7 +206,7 @@ in
         };
     }).config.env
 
-    # Image editor and art stuff
+    #| Image editor and art stuff
     (mkNixPak {
       config =
         { pkgs, sloth, ... }:

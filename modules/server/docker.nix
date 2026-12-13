@@ -1,6 +1,6 @@
 #| # Compose stacks and host jobs
 #|
-#| I keep service definitions in checked-in Compose files and put startup,
+#| Keep service definitions in checked-in Compose files and put startup,
 #| permissions, and maintenance jobs in Nix. That keeps the Compose files readable
 #| and lets `nixos-rebuild switch` apply changes without rebooting the encrypted
 #| server. Writable state stays under `~/docker`, outside the store.
@@ -40,6 +40,7 @@ let
   #| Glance doesn’t need a privileged container. Keep the JSON fields and dashboard
   #| template in sync. SMART tools alone don’t add disk-health metrics.
   #|
+  #| - [ ] Make sysinfo check disk health
   glanceSysinfo = mkNuScript {
     file = ./compose/glance/sysinfo.nu;
     runtimeInputs = with pkgs; [

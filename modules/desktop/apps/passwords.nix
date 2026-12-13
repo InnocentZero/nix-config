@@ -1,8 +1,7 @@
 #| # Bitwarden and SSH keys
 #|
-#| I use `rbw` for my desktop vault and SSH signing, without making login or server
-#| services depend on the vault. It uses Bitwarden’s EU endpoints and locks after
-#| five minutes. I keep Radicale’s separate password prompt and leave passwords and
+#| Use `rbw` for the desktop vault and SSH signing
+#| Keep Radicale’s separate password prompt and leave passwords and
 #| private keys out of Nix.
 #|
 { pkgs, ... }:

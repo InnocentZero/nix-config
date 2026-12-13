@@ -2,12 +2,12 @@
 #|
 #| I keep my account, Home Manager, and the settings both installed hosts need
 #| here. Polkit belongs in this layer so I can use `run0` on nixbox over SSH;
-#| the graphical permission prompt stays in the desktop modules.
+#| the graphical permission prompt stays in the desktop modules
 #|
 { config, ... }:
 
 {
-  #| Shared account, shell environment, networking, and maintenance modules.
+  #| Shared account, shell environment, networking, and maintenance modules
   imports = [
     ./hm.nix
     ./users
@@ -17,7 +17,7 @@
     ./networking.nix
   ];
 
-  #| Disable root password logins, not the root account.
+  #| Disable root password logins
   users.users.root.hashedPassword = "!";
   #| Account and password changes are managed by NixOS, not `passwd` or `useradd`.
   users.mutableUsers = false;
@@ -38,7 +38,6 @@
 
   time.timeZone = "Asia/Kolkata";
   i18n.defaultLocale = "en_GB.UTF-8";
-  #| Keep regional formats in British English even if the default locale changes.
   i18n.extraLocaleSettings = {
     LC_ADDRESS = "en_GB.UTF-8";
     LC_IDENTIFICATION = "en_GB.UTF-8";

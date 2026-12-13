@@ -1,6 +1,6 @@
 #| # Nushell and Starship
 #|
-#| I use Nushell on both hosts without making it the login shell on nixbox. Bash
+#| Use Nushell on both hosts without making it the login shell. Bash
 #| keeps non-interactive SSH compatible, Kitty starts Nushell directly on the laptop,
 #| and standalone scripts carry their own interpreter and dependencies.
 #|
@@ -14,7 +14,7 @@
   environment.systemPackages = with pkgs; [
     nushell
 
-    # for autocompletion
+    #| for autocompletion
     fish
   ];
 

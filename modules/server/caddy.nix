@@ -1,6 +1,6 @@
 #| # Private web proxy
 #|
-#| I put web apps behind Caddy on NetBird and bind their Compose backends to
+#| Put web apps behind Caddy on NetBird and bind their Compose backends to
 #| loopback. Direct container port publishing can bypass host firewall input rules.
 #| Raw SFTP uses a separate socket proxy so it stays native SFTP.
 #| I use private HTTP here. NetBird encrypts traffic between peers, but the browser

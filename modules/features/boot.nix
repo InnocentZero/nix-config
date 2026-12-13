@@ -1,10 +1,10 @@
 #| # Laptop boot and recovery
 #|
-#| I use Lanzaboote for signed UKIs and Plymouth for a quiet startup. Lanzaboote owns
+#| Use Lanzaboote for signed UKIs and Plymouth for a quiet startup. Lanzaboote owns
 #| the boot entries, and the keys stay in `/var/lib/sbctl`, outside the repo and
 #| store. Automatic enrollment isn’t a recovery plan: keep backups and a bootable
 #| fallback before changing it.
-#| I build Lanzaboote against the final host package set. Importing its flake output
+#| Build Lanzaboote against the final host package set. Importing its flake output
 #| evaluates another nixpkgs, and using `prev` for dependencies misses stdenv
 #| overrides and the usual Bash/coreutils cache hits.
 #|
@@ -21,7 +21,7 @@
     (final: _: {
       inherit
         (import "${inputs.lanzaboote}/nix/packages" {
-          #| Share the host’s final stdenv and cacheable dependencies.
+          #| Share the host’s final stdenv and cacheable dependencies
           pkgs = final;
           inherit (inputs.lanzaboote.inputs) rust-overlay;
           crane = inputs.lanzaboote.inputs.crane.mkLib final;
@@ -34,7 +34,7 @@
   environment.systemPackages = [ pkgs.sbctl ];
   boot = {
     loader = {
-      #| Avoid two installers managing the boot entries.
+      #| Avoid two installers managing the boot entries
       systemd-boot.enable = lib.mkForce false;
       efi.canTouchEfiVariables = true;
     };

@@ -1,17 +1,17 @@
 #| # Laptop session services
 #|
-#| I keep NetworkManager, battery status, power profiles, and Bluetooth with the
+#| Keep NetworkManager, battery status, power profiles, and Bluetooth with the
 #| desktop role rather than pulling them into the server.
 #|
 { pkgs, lib, ... }:
 
 lib.mkMerge [
-  # networking
+  #| networking
   {
     networking.networkmanager.enable = true;
   }
 
-  # battery
+  #| battery
   {
     services.power-profiles-daemon.enable = true;
     services.upower = {
@@ -20,7 +20,7 @@ lib.mkMerge [
     };
   }
 
-  # bluetooth
+  #| bluetooth
   {
     hardware.bluetooth.enable = true;
     hardware.bluetooth.powerOnBoot = true;

@@ -18,16 +18,11 @@
 
 {
   imports = [ inputs.home-manager.nixosModules.home-manager ];
-  #| Reuse NixOS’s package set and its overlays; no second nixpkgs evaluation.
+  #| Reuse NixOS’s package set and its overlays; no second nixpkgs evaluation
   home-manager.useGlobalPkgs = true;
-  userconfig = {
-    #| Skip generating Home Manager’s option reference; package man pages are unaffected.
-    manual.manpages.enable = false;
-  };
-  #| Load session variables early for both local and SSH logins.
-  #| - **L1:** Limit the hook to the primary user.
-  #| - **L2:** Source the generated environment into the login shell.
-  #| - **L3:** Leave other accounts untouched.
+  #| Skip generating Home Manager’s option reference; package man pages are unaffected
+  userconfig.manual.manpages.enable = false;
+  #| Load session variables early for both local and SSH logins
   environment.loginShellInit = lib.mkBefore ''
     if [ "$(id -un)" = "${config.my.user.name}" ]; then
         . ${config.userconfig.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh
