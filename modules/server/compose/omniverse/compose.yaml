@@ -1,0 +1,25 @@
+services:
+  omniverse:
+    build: .
+    pull_policy: build
+    container_name: omniverse
+    init: true
+    labels:
+      glance.name: Omniverse
+      glance.url: http://omniverse.nixbox.netbird.cloud
+      glance.description: Fediverse client
+    ports:
+      # Only expose the built web UI to host Caddy. It proxies API/OAuth requests.
+      - "127.0.0.1:5011:6062"
+    environment:
+      HOST: "127.0.0.1"
+      WEB_ORIGIN: http://omniverse.nixbox.netbird.cloud
+      DATABASE_URL: sqlite:///app/services/api/.data/omniverse.db
+    volumes:
+      # Upstream also creates the credential encryption key (.kek) here.
+      - type: bind
+        source: /home/innocentzero/docker/data/omniverse
+        target: /app/services/api/.data
+        bind:
+          create_host_path: false
+    restart: unless-stopped

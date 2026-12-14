@@ -190,6 +190,7 @@ let
     "kavita"
     "miniflux"
     "navidrome"
+    "omniverse"
     "paperless"
     "radicale"
     "readeck"
@@ -250,6 +251,7 @@ in
   systemd.tmpfiles.rules =
     (map (dir: "d ${dir} 0755 ${config.my.user.name} users -") dockerDirs)
     ++ [
+      "d ${dockerRoot}/data/omniverse 0700 ${config.my.user.name} users -"
       "C+ ${dockerRoot}/data/navidrome/plugins/audiomuseai.ndp - - - - ${audiomusePlugin}"
       "z ${dockerRoot}/data/navidrome/plugins/audiomuseai.ndp 0644 ${config.my.user.name} users -"
       "C ${dockerRoot}/state/glance/updates.json - - - - ${emptyUpdatesJson}"
