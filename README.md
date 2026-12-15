@@ -2,6 +2,15 @@
 
 Need to write a lot more here, but see the literate comments in the source files itself.
 
+![kbin + repo](./images/1.png)
+
+![wall + ashell](./images/2.png)
+
+![server homepage](./images/3.png)
+
+
+![fastfetches](./images/4.png)
+
 ## How to start?
 
 ### Nixpad
