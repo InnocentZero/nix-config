@@ -101,6 +101,21 @@ lib.mkMerge [
   #| }
   #| ```
   {
+    userconfig.systemd.user.services.electron-mail-tray = {
+      Unit = {
+        Description = "ElectronMail tray";
+        After = [ "graphical-session.target" ];
+        PartOf = [ "graphical-session.target" ];
+      };
+      Service = {
+        #| ElectronMail uses its "Start minimized to tray" setting.
+        ExecStart = "/run/current-system/sw/bin/electron-mail";
+        Restart = "on-failure";
+        RestartSec = "3s";
+      };
+      Install.WantedBy = [ "graphical-session.target" ];
+    };
+
     environment.systemPackages = [
       (mkNixPak {
         config =
