@@ -22,6 +22,7 @@ lib.mkMerge [
           let
             appName = "sable-next";
             appId = "moe.sable.client";
+            dataHome = sloth.concat' sloth.xdgDataHome "/sable-next-data";
           in
           {
             app.package = pkgs."${appName}";
@@ -48,10 +49,12 @@ lib.mkMerge [
               newSession = true;
               dieWithParent = true;
 
+              env.XDG_DATA_HOME = dataHome;
+
               bind.rw = [
                 (sloth.mkdir (sloth.concat' sloth.xdgConfigHome "/${appId}"))
                 (sloth.mkdir (sloth.concat' sloth.xdgConfigHome "/${appId}.electron"))
-                (sloth.mkdir (sloth.concat' sloth.xdgDataHome "/${appId}"))
+                (sloth.mkdir dataHome)
                 (sloth.mkdir (sloth.concat' sloth.xdgStateHome "/${appId}"))
                 (sloth.mkdir (sloth.concat' sloth.xdgCacheHome "/${appId}"))
                 sloth.xdgDownloadDir
