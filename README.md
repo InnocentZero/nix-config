@@ -153,10 +153,6 @@ If, **AND ONLY IF** you're starting from zero (aka no backups):
   - sign in to ReactFlux (`http://rss.nixbox.netbird.cloud`) or mobile apps using server URL `http://miniflux.nixbox.netbird.cloud`
 - For Readeck:
   - open `http://readeck.nixbox.netbird.cloud` and create the initial admin user on first visit
-- For Omniverse:
-  - open `http://omniverse.nixbox.netbird.cloud` over NetBird and add your Fediverse accounts in Settings
-  - Omniverse has no separate login. Only allow trusted peers to reach it; anyone who can open it can use the connected accounts.
-  - Restore `~/docker/data/omniverse/.kek` with the SQLite database. To update upstream, change the pinned commit and archive checksum in the stack Dockerfile, then rebuild/switch.
 - For ezBookkeeping:
   - create `~/docker/config/ezbookkeeping/ezbookkeeping.env` (mode `0600`) with `EBK_SECURITY_SECRET_KEY`
     before starting `compose-ezbookkeeping.service`; the key also encrypts 2FA secrets, so restore it with

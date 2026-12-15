@@ -57,8 +57,3 @@ http://readeck.nixbox, http://readeck.nixbox.netbird.cloud {
 http://finance.nixbox, http://finance.nixbox.netbird.cloud {
     reverse_proxy 127.0.0.1:5010
 }
-
-# No app login. Only route the canonical OAuth origin over private NetBird ingress.
-http://omniverse.nixbox.netbird.cloud {
-    reverse_proxy 127.0.0.1:5011
-}
