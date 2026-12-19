@@ -1,53 +1,52 @@
-MiniDeps.add({
-  source = "nvim-treesitter/nvim-treesitter",
-  hooks = { post_checkout = function() vim.cmd("TSUpdate") end },
-})
 MiniDeps.now(function()
-  vim.api.nvim_create_autocmd("User", {
-    pattern = "TSUpdate",
-    callback = function()
-      require("nvim-treesitter.parsers").comment = {
-        install_info = {
-          url = "https://github.com/OXY2DEV/tree-sitter-comment",
-          branch = "main",
-          queries = "queries/",
-        },
-      }
-    end,
+  MiniDeps.add({
+    source = "nvim-treesitter/nvim-treesitter",
+    checkout = "main",
+    hooks = { post_checkout = function() vim.cmd("TSUpdate") end },
   })
 
-  local treesitters = {
-    "lua",
+  local languages = {
     "rust",
+    "toml",
+    "lua",
     "bash",
     "vim",
     "vimdoc",
     "markdown",
     "markdown_inline",
-    "comment",
     "latex",
     "typst",
     "nu",
     "nix",
+    "json",
+    "yaml",
   }
 
-  local ts = require("nvim-treesitter")
-  ts.install(treesitters)
-
-  -- Replace stsewd/tree-sitter-comment if it was previously installed
-  if pcall(vim.treesitter.query.parse, "comment", "(source) @test") then
-    ts.install({ "comment" }, { force = true })
+  local highlight = function(buf)
+    local lang = vim.treesitter.language.get_lang(vim.bo[buf].filetype)
+    if vim.tbl_contains(languages, lang) then
+      pcall(vim.treesitter.start, buf)
+    end
   end
 
-  vim.api.nvim_create_autocmd({ "BufEnter", "FileType" }, {
-    pattern = treesitters,
-    callback = function(args)
-      local ft = vim.bo[args.buf].filetype
-      if vim.tbl_contains(treesitters, ft) then
-        vim.treesitter.start(args.buf)
-      end
-    end,
+  vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("NeorustHighlight", { clear = true }),
+    callback = function(args) highlight(args.buf) end,
   })
+
+  require("nvim-treesitter").install(languages):await(function(err)
+    vim.schedule(function()
+      if err then
+        vim.notify(
+          "Parser installation failed: " .. tostring(err),
+          vim.log.levels.WARN
+        )
+      end
+      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.api.nvim_buf_is_loaded(buf) then highlight(buf) end
+      end
+    end)
+  end)
 end)
 
 MiniDeps.add({

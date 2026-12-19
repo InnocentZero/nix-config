@@ -10,33 +10,30 @@ MiniDeps.now(function()
 end)
 
 MiniDeps.add("lukas-reineke/indent-blankline.nvim")
-local highlight = {
-  "RainbowRed",
-  "RainbowYellow",
-  "RainbowBlue",
-  "RainbowOrange",
-  "RainbowGreen",
-  "RainbowViolet",
-  "RainbowCyan",
-}
+MiniDeps.now(function()
+  local highlight = {
+    "RainbowRed",
+    "RainbowYellow",
+    "RainbowBlue",
+    "RainbowOrange",
+    "RainbowGreen",
+    "RainbowViolet",
+    "RainbowCyan",
+  }
 
-vim.api.nvim_set_hl(0, "RainbowRed", { fg = "#e01b24" })
-vim.api.nvim_set_hl(0, "RainbowYellow", { fg = "#f8e45c" })
-vim.api.nvim_set_hl(0, "RainbowBlue", { fg = "#7d8ac7" })
-vim.api.nvim_set_hl(0, "RainbowOrange", { fg = "#ffae48" })
-vim.api.nvim_set_hl(0, "RainbowGreen", { fg = "#3e7815" })
-vim.api.nvim_set_hl(0, "RainbowViolet", { fg = "#c061cb" })
-vim.api.nvim_set_hl(0, "RainbowCyan", { fg = "#5bc8af" })
+  local hooks = require("ibl.hooks")
+  hooks.register(hooks.type.HIGHLIGHT_SETUP, function()
+    vim.api.nvim_set_hl(0, "RainbowRed", { fg = "#E06C75" })
+    vim.api.nvim_set_hl(0, "RainbowYellow", { fg = "#E5C07B" })
+    vim.api.nvim_set_hl(0, "RainbowBlue", { fg = "#61AFEF" })
+    vim.api.nvim_set_hl(0, "RainbowOrange", { fg = "#D19A66" })
+    vim.api.nvim_set_hl(0, "RainbowGreen", { fg = "#98C379" })
+    vim.api.nvim_set_hl(0, "RainbowViolet", { fg = "#C678DD" })
+    vim.api.nvim_set_hl(0, "RainbowCyan", { fg = "#56B6C2" })
+  end)
 
-MiniDeps.now(
-  function()
-    require("ibl").setup({
-      indent = {
-        highlight = highlight,
-      },
-      exclude = {
-        filetypes = { "markdown" },
-      },
-    })
-  end
-)
+  require("ibl").setup({
+    indent = { highlight = highlight },
+    exclude = { filetypes = { "markdown" } },
+  })
+end)

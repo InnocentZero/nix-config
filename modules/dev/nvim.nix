@@ -90,7 +90,7 @@ in
             recursive = true;
           };
           "nvim/lua/host.lua".text = ''
-            return { full = ${lib.boolToString config.my.nvim.full} }
+            vim.g.nvim_full = ${lib.boolToString config.my.nvim.full}
           '';
         };
       };

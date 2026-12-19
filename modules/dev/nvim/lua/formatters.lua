@@ -3,6 +3,8 @@ MiniDeps.later(function()
   local conform = require("conform")
 
   conform.setup({
+    log_level = vim.log.levels.ERROR,
+    notify_on_error = true,
     formatters_by_ft = {
       lua = { "stylua" },
       rust = { "rustfmt", lsp_format = "fallback" },

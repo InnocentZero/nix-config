@@ -1,5 +1,7 @@
 local md_fold_cache = {}
 
+-- Avoid Markdown folds flickering or shifting on insert, delete, and edit.
+-- Recompute synchronously from the current buffer text.
 local function compute_markdown_folds(buf)
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   local n = #lines
@@ -7,7 +9,6 @@ local function compute_markdown_folds(buf)
   local cur_level = 0
   local idx = 1
 
-  -- Skip YAML frontmatter at top of file when a closing delimiter exists
   if n >= 2 and lines[1]:match("^---%s*$") then
     local fm_end = nil
     for j = 2, n do

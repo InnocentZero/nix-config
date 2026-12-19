@@ -13,9 +13,14 @@ vim.opt.cursorline = true
 vim.opt.mouse = ""
 vim.opt.undofile = true
 vim.opt.pumheight = 6
-vim.opt.autocomplete = true
-vim.opt.complete = ".^5,w^5,b^5,u^5"
-vim.opt.completeopt = "menuone,noselect,popup,fuzzy"
+vim.opt.completeopt = "menuone,popup,preinsert"
+
+local state_dir = vim.fn.stdpath("state")
+local backup_dir = state_dir .. "/backup"
+local swap_dir = state_dir .. "/swap"
+vim.fn.mkdir(backup_dir, "p")
+vim.fn.mkdir(swap_dir, "p")
+
 vim.opt.backup = true
-vim.opt.backupdir = vim.fn.stdpath("state") .. "/backup//"
-vim.opt.directory = vim.fn.stdpath("state") .. "/swap//"
+vim.opt.backupdir = backup_dir .. "//"
+vim.opt.directory = swap_dir .. "//"
