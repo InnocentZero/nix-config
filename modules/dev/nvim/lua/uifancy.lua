@@ -1,19 +1,24 @@
 MiniDeps.now(function()
-  local pad = function(str, n) return string.rep(" ", n) .. str end
-
-  local greeting = function() end
-
-  local longest_line = function(s)
-    local lines = vim.fn.split(s, "\n")
-    local lengths = vim.tbl_map(vim.fn.strdisplaywidth, lines)
-    return math.max(unpack(lengths))
-  end
-
   local starter = require("mini.starter")
   starter.setup({
     evaluate_single = true,
     items = {
       {
+        {
+          name = "Find Files",
+          action = "Pick files",
+          section = "Files",
+        },
+        {
+          name = "Live Grep",
+          action = "Pick grep_live",
+          section = "Files",
+        },
+        {
+          name = "Recent Files",
+          action = "Pick oldfiles",
+          section = "Files",
+        },
         {
           name = "Send to background",
           action = "stop",
@@ -46,7 +51,7 @@ MiniDeps.now(function()
       local hour = tonumber(vim.fn.strftime("%H"))
       local part_id = math.floor((hour + 4) / 8) + 1
       local day_part = ({ "evening", "morning", "afternoon", "evening" })[part_id]
-      local username = vim.loop.os_get_passwd()["username"] or "USERNAME"
+      local username = vim.uv.os_get_passwd()["username"] or "USERNAME"
       return ginkgo .. ("Good %s, %s"):format(day_part, username)
     end,
 
@@ -60,8 +65,6 @@ end)
 
 local isnt_normal_buffer = function() return vim.bo.buftype ~= "" end
 
-local has_no_lsp_attached = function() return #vim.lsp.get_clients() == 0 end
-
 local get_filetype_icon = function()
   local file_name = vim.fn.expand("%:t")
   local MiniIcons = require("mini.icons")
@@ -69,7 +72,6 @@ local get_filetype_icon = function()
 end
 
 local section_location = function(args)
-  -- Use virtual column number to allow update when past last column
   if MiniStatusline.is_truncated(args.trunc_width) then return "%-2l│%-2v" end
 
   return "󰉸 %-2l│󱥖 %-2v"
@@ -105,8 +107,6 @@ end
 
 local section_searchcount = function(args)
   if vim.v.hlsearch == 0 then return "" end
-  -- `searchcount()` can return errors because it is evaluated very often in
-  -- statusline. For example, when typing `/` followed by `\(`, it gives E54.
   local ok, s_count =
     pcall(vim.fn.searchcount, (args or {}).options or { recompute = true })
   if not ok or s_count.current == nil or s_count.total == 0 then return "" end
@@ -127,8 +127,6 @@ MiniDeps.now(function()
     content = {
       active = function()
         local mode, mode_hl = MiniStatusline.section_mode({ trunc_width = 120 })
-        local git = MiniStatusline.section_git({ trunc_width = 80 })
-        local diff = MiniStatusline.section_diff({ trunc_width = 80 })
         local diagnostics =
           MiniStatusline.section_diagnostics({ trunc_width = 60 })
         local lsp = MiniStatusline.section_lsp({ trunc_width = 40 })
@@ -138,15 +136,11 @@ MiniDeps.now(function()
         local search = section_searchcount({ trunc_width = 80 })
         local pathname = section_filename()
 
-        -- Usage of `MiniStatusline.combine_groups()` ensures highlighting and
-        -- correct padding with spaces between groups (accounts for 'missing'
-        -- sections, etc.)
         return MiniStatusline.combine_groups({
           { hl = mode_hl, strings = { mode:upper() } },
-          { hl = "MiniStatuslineDevinfo", strings = { git, diff } },
-          "%<", -- Mark general truncate point
+          "%<",
           { hl = "MiniStatuslineDirectory", strings = { pathname } },
-          "%=", -- End left alignment
+          "%=",
           { hl = "DiagnosticWarn", strings = { recording } },
           {
             hl = "MiniStatuslineFileinfo",

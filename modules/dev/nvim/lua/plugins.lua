@@ -1,6 +1,9 @@
 local path_package = vim.fn.stdpath("data") .. "/site"
 local mini_path = path_package .. "/pack/deps/start/mini.nvim"
-if not vim.loop.fs_stat(mini_path) then
+if not vim.uv.fs_stat(mini_path) then
+  if vim.fn.executable("git") ~= 1 then
+    error("Neovim needs git to install plugins")
+  end
   vim.cmd('echo "Installing `mini.nvim`" | redraw')
   local clone_cmd = {
     "git",
@@ -9,8 +12,12 @@ if not vim.loop.fs_stat(mini_path) then
     "https://github.com/nvim-mini/mini.nvim",
     mini_path,
   }
-  vim.fn.system(clone_cmd)
-  vim.cmd("packadd mini.nvim | helptags ALL")
+  local output = vim.fn.system(clone_cmd)
+  if vim.v.shell_error ~= 0 then
+    error("Could not install mini.nvim:\n" .. output)
+  end
+  vim.cmd.packadd("mini.nvim")
+  vim.cmd.helptags(vim.fn.fnameescape(mini_path .. "/doc"))
   vim.cmd('echo "Installed `mini.nvim`" | redraw')
 end
 

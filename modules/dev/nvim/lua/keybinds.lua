@@ -10,15 +10,16 @@ MiniDeps.later(function() require("mini.bufremove").setup() end)
 
 MiniDeps.later(function()
   local MiniClue = require("mini.clue")
+  local clues = {
+    { mode = "n", keys = "<Leader>j", desc = "+jj" },
+    { mode = { "n", "v" }, keys = "<Leader>b", desc = "+buffer" },
+    { mode = { "n", "v" }, keys = "<Leader>l", desc = "+lsp" },
+    { mode = { "n", "v" }, keys = "<Leader>t", desc = "+toggles" },
+    { mode = { "n", "v" }, keys = "<Leader>tl", desc = "+lsp-toggles" },
+    { mode = { "n", "v" }, keys = "<Leader>w", desc = "+window" },
+  }
   MiniClue.setup({
-    clues = {
-      { mode = { "n", "v" }, keys = "<Leader>g", desc = "+git" },
-      { mode = { "n", "v" }, keys = "<Leader>b", desc = "+buffer" },
-      { mode = { "n", "v" }, keys = "<Leader>l", desc = "+lsp" },
-      { mode = { "n", "v" }, keys = "<Leader>t", desc = "+toggles" },
-      { mode = { "n", "v" }, keys = "<Leader>tl", desc = "+lsp-toggles" },
-      { mode = { "n", "v" }, keys = "<Leader>w", desc = "+window" },
-    },
+    clues = clues,
     triggers = {
       { mode = { "n", "v" }, keys = "<leader>", desc = "Leader" },
       { mode = { "n", "v" }, keys = "z", desc = "fold" },
@@ -29,47 +30,48 @@ MiniDeps.later(function()
   })
 end)
 
-local keydel = vim.keymap.del
-keydel("n", "[A", {})
-keydel("n", "[a", {})
-keydel("n", "[B", {})
-keydel("n", "[b", {})
-keydel("n", "[D", {})
-keydel("n", "[d", {})
-keydel("n", "[H", {})
-keydel("n", "[h", {})
-keydel("n", "[L", {})
-keydel("n", "[l", {})
-keydel("n", "[Q", {})
-keydel("n", "[q", {})
-keydel("n", "[T", {})
-keydel("n", "[t", {})
-keydel("n", "[<C-Q>", {})
-keydel("n", "[<C-T>", {})
-keydel("n", "[<C-L>", {})
-keydel("n", "[<Space>", {})
+local keydel = function(mode, lhs) pcall(vim.keymap.del, mode, lhs, {}) end
+for _, key in ipairs({
+  "[A",
+  "[a",
+  "[B",
+  "[b",
+  "[D",
+  "[d",
+  "[H",
+  "[h",
+  "[L",
+  "[l",
+  "[Q",
+  "[q",
+  "[T",
+  "[t",
+  "[<C-Q>",
+  "[<C-T>",
+  "[<C-L>",
+  "[<Space>",
+  "]A",
+  "]a",
+  "]B",
+  "]b",
+  "]D",
+  "]d",
+  "]H",
+  "]h",
+  "]L",
+  "]l",
+  "]Q",
+  "]q",
+  "]T",
+  "]t",
+  "]<C-Q>",
+  "]<C-T>",
+  "]<C-L>",
+  "]<Space>",
+}) do
+  keydel("n", key)
+end
 
-keydel("n", "]A", {})
-keydel("n", "]a", {})
-keydel("n", "]B", {})
-keydel("n", "]b", {})
-keydel("n", "]D", {})
-keydel("n", "]d", {})
-keydel("n", "]H", {})
-keydel("n", "]h", {})
-keydel("n", "]L", {})
-keydel("n", "]l", {})
-keydel("n", "]Q", {})
-keydel("n", "]q", {})
-keydel("n", "]T", {})
-keydel("n", "]t", {})
-keydel("n", "]<C-Q>", {})
-keydel("n", "]<C-T>", {})
-keydel("n", "]<C-L>", {})
-keydel("n", "]<Space>", {})
-
--- Actual keybinds
--- Not able to configure them outside of here, so let this be
 MiniDeps.later(
   function()
     require("mini.surround").setup({
@@ -90,41 +92,27 @@ MiniDeps.later(
 
 local setkey = vim.keymap.set
 
-vim.keymap.set("n", "<Esc>", ":nohlsearch<CR><Esc>", { silent = true })
--- Next completion / snippet jump with Tab
-vim.keymap.set("i", "<Tab>", function()
-  if vim.fn.pumvisible() == 1 then return "<C-n>" end
-  if vim.snippet.active({ direction = 1 }) then
-    return "<Cmd>lua vim.snippet.jump(1)<CR>"
-  end
-  return "<Tab>"
-end, { expr = true })
+setkey("n", "<Esc>", ":nohlsearch<CR><Esc>", { silent = true })
 
--- Previous completion / snippet jump with Shift+Tab
-vim.keymap.set("i", "<S-Tab>", function()
-  if vim.fn.pumvisible() == 1 then return "<C-p>" end
-  if vim.snippet.active({ direction = -1 }) then
-    return "<Cmd>lua vim.snippet.jump(-1)<CR>"
-  end
-  return "<S-Tab>"
-end, { expr = true })
+local function completion_key(key, popup_key, direction)
+  setkey("i", key, function()
+    if vim.fn.pumvisible() == 1 then return popup_key end
+    if direction and vim.snippet.active({ direction = direction }) then
+      return ("<Cmd>lua vim.snippet.jump(%d)<CR>"):format(direction)
+    end
+    return key
+  end, { expr = true })
+end
 
--- Accept selected completion item with Enter, otherwise insert a newline
-vim.keymap.set("i", "<CR>", function()
-  if
-    vim.fn.pumvisible() == 1
-    and vim.fn.complete_info({ "selected" }).selected ~= -1
-  then
-    return "<C-y>"
-  end
-  return "<CR>"
-end, { expr = true })
+completion_key("<Tab>", "<C-n>", 1)
+completion_key("<S-Tab>", "<C-p>", -1)
+completion_key("<CR>", "<C-y>")
 
 setkey({ "n", "v" }, "mm", "%", { desc = "goto matching parens", remap = true })
 
 setkey("n", "H", ":bprevious<CR>", { desc = "Prev buffer" })
 setkey("n", "L", ":bnext<CR>", { desc = "Next buffer" })
-setkey("n", "U", "<C-r>", { desc = "Next buffer" })
+setkey("n", "U", "<C-r>", { desc = "Redo" })
 
 setkey(
   { "n", "v" },
@@ -132,41 +120,43 @@ setkey(
   ":Pick files<CR>",
   { desc = "Find files" }
 )
+setkey({ "n", "v" }, "<leader>/", ":Pick grep_live<CR>", { desc = "Live grep" })
 setkey(
   { "n", "v" },
   "<leader>bb",
   ":Pick buffers<CR>",
   { desc = "Pick buffers" }
 )
-setkey({ "n", "v" }, "<leader>bd", ":bwipeout<CR>", { desc = "Delete buffer" })
+setkey(
+  { "n", "v" },
+  "<leader>bd",
+  function() require("mini.bufremove").wipeout() end,
+  { desc = "Delete buffer, keep split" }
+)
 setkey({ "n", "v" }, "<leader>br", ":e<CR>", { desc = "Refresh buffer" })
 
-setkey(
-  { "n", "v" },
-  "<leader>gb",
-  ":vertical Git blame -- %<CR>",
-  { desc = "git blame" }
-)
-setkey(
-  { "n", "v" },
-  "<leader>gg",
-  function() require("neogit").open({ kind = "split" }) end,
-  { desc = "open neogit" }
-)
+setkey("n", "<leader>jj", "<Cmd>J<CR>", { desc = "jj status" })
+setkey("n", "<leader>jd", "<Cmd>Jvdiffsplit @<CR>", { desc = "jj split diff" })
+setkey("n", "<leader>jb", "<Cmd>Jblame<CR>", { desc = "jj annotate" })
 
 setkey(
   { "n", "v" },
   "<leader>f",
-  require("mini.files").open,
+  function() require("mini.files").open() end,
   { desc = "Open Filebrowser" }
 )
 
 setkey(
-  { "n", "v" },
-  "<leader>tli",
-  function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled()) end,
-  { desc = "Toggle inlay" }
+  "n",
+  "<leader>tm",
+  "<Cmd>Markview toggle<CR>",
+  { desc = "Toggle Markview" }
 )
+
+setkey({ "n", "v" }, "<leader>tli", function()
+  local filter = { bufnr = vim.api.nvim_get_current_buf() }
+  vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled(filter), filter)
+end, { desc = "Toggle inlay" })
 setkey(
   { "n", "v" },
   "<leader>tld",
@@ -194,6 +184,7 @@ setkey({ "n", "v" }, "<leader>wq", function()
   local success, _ = pcall(vim.api.nvim_win_close, 0, false)
   if not success then vim.cmd([[stop]]) end
 end, { desc = "close window" })
+
 local WindowResizer = { new = true, new_height = true }
 function WindowResizer.start_width()
   if WindowResizer.new then
@@ -223,6 +214,7 @@ function WindowResizer.start_width()
     WindowResizer.new = true
   end, 10000)
 end
+
 function WindowResizer.start_height()
   if WindowResizer.new_height then
     vim.notify(
@@ -253,6 +245,7 @@ function WindowResizer.start_height()
     WindowResizer.new_height = true
   end, 10000)
 end
+
 setkey(
   { "n", "v" },
   "<leader>w=",
@@ -263,20 +256,25 @@ setkey(
   { "n", "v" },
   "<leader>w+",
   WindowResizer.start_height,
-  { desc = "change window width" }
+  { desc = "change window height" }
 )
 
 setkey({ "n", "v" }, "<leader>x", "q:", { desc = "Execute command" })
 
-local next_hunk = function() MiniDiff.goto_hunk("next") end
-setkey({ "n", "v" }, "]g", next_hunk, { desc = "next hunk" })
-local prev_hunk = function() MiniDiff.goto_hunk("prev") end
-setkey({ "n", "v" }, "[g", prev_hunk, { desc = "prev hunk" })
 local todo_pattern = [[\C\<\%(FIXME\|HACK\|TODO\|NOTE\|WARN\|XXX\)\>[^:]*:]]
-local next_todo = function() vim.fn.search(todo_pattern, "W") end
-setkey({ "n", "v" }, "]t", next_todo, { desc = "next todo" })
-local prev_todo = function() vim.fn.search(todo_pattern, "bW") end
-setkey({ "n", "v" }, "[t", prev_todo, { desc = "prev todo" })
+setkey(
+  { "n", "v" },
+  "]t",
+  function() vim.fn.search(todo_pattern, "W") end,
+  { desc = "next todo" }
+)
+setkey(
+  { "n", "v" },
+  "[t",
+  function() vim.fn.search(todo_pattern, "bW") end,
+  { desc = "prev todo" }
+)
+
 setkey(
   { "n", "v" },
   "[d",
