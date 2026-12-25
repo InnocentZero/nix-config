@@ -1,13 +1,17 @@
-# Download YouTube Music / YouTube audio as tagged Opus into ~/Downloads/ytm_YYYY_MM_DD_HH_MM
-def --wrapped main [...args: string] {
-  if ($args | is-empty) {
-    print "Usage: ytm-dl <url>... [extra yt-dlp flags]"
-    return
+# Stage tagged Opus audio for music import.
+#
+# Output goes in a timestamped folder under XDG_DOWNLOAD_DIR or ~/Downloads.
+# Extra options are forwarded to yt-dlp.
+def --wrapped main [
+  ...args: string # Input URLs and extra yt-dlp options
+] {
+  if ($args | is-empty) or $args in [[--help] [-h]] {
+    return (help main)
   }
 
   let downloads = ($env.XDG_DOWNLOAD_DIR? | default $"($env.HOME)/Downloads")
   let stamp = (date now | format date "%Y_%m_%d_%H_%M")
-  let out_dir = $"($downloads)/ytm_($stamp)"
+  let out_dir = ($downloads | path join $"ytm_($stamp)")
   mkdir $out_dir
 
   print $"==> Downloading to ($out_dir)"
@@ -20,10 +24,10 @@ def --wrapped main [...args: string] {
       --audio-format opus
       --audio-quality 0
       --replace-in-metadata "uploader,artist" " - Topic$" ""
-      --parse-metadata "playlist_index:%(track_number)s"
+      --parse-metadata "%(playlist_index,track_number|)s:^(?P<track_number>[0-9]+)?$"
       --embed-metadata
       --convert-thumbnails jpg
-      --ppa "ThumbnailsConvertor:-q:v 2 -vf crop='if(gt(ih,iw),iw,ih)':'if(gt(iw,ih),ih,iw)'"
+      --ppa "ThumbnailsConvertor:-q:v 2 -vf crop=(iw+ih-abs(iw-ih))/2:(iw+ih-abs(iw-ih))/2"
       --embed-thumbnail
       -P $out_dir
       -o "%(playlist_index&{:02d} - |)s%(artist,uploader)s - %(track,title)s.%(ext)s"
