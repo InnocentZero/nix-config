@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Same Node, Corepack and pnpm versions as the fork's Dockerfile.
+# Same Node, Corepack and pnpm versions as upstream.
 FROM docker.io/library/node:26.8.2-trixie-slim
 
 RUN apt-get update \
@@ -8,7 +8,7 @@ RUN apt-get update \
  && npm install -g corepack@0.36.0 \
  && corepack enable
 
-# Bake the pinned fork checkout and dependencies into the image.
+# Bake the pinned upstream checkout and dependencies into the image.
 ARG OMNIVERSE_ARCHIVE_URL
 ARG OMNIVERSE_ARCHIVE_CHECKSUM
 ADD --checksum=${OMNIVERSE_ARCHIVE_CHECKSUM} ${OMNIVERSE_ARCHIVE_URL} /tmp/omniverse.tar.gz

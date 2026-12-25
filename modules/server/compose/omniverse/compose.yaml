@@ -3,8 +3,8 @@ services:
     build:
       context: .
       args:
-        OMNIVERSE_ARCHIVE_URL: https://codeberg.org/innocentzer0/omniverse/archive/b3d2763cf69f96da68765a749079e300626f2cfe.tar.gz
-        OMNIVERSE_ARCHIVE_CHECKSUM: sha256:313e93ee1c7784e823c06adb530752e8b77be91274d8e2eb7e87e9d494776890
+        OMNIVERSE_ARCHIVE_URL: https://codeberg.org/artifex10001/omniverse/archive/f7de0eec7c7aefc740454f1050260a5944d51d01.tar.gz
+        OMNIVERSE_ARCHIVE_CHECKSUM: sha256:4c0432237cb31db874c44768795165539c5543ed057cee971c842bb027bef9d1
     pull_policy: build
     container_name: omniverse
     init: true
