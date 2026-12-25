@@ -90,6 +90,11 @@ def fallback-url [display_registry: string, repo: string]: nothing -> string {
   }
 }
 
+def header-value [headers: any, name: string]: nothing -> string {
+  let matches = ($headers | default [] | where { |h| ($h.name | str lowercase) == $name })
+  $matches.0?.value? | default ""
+}
+
 def parse-auth-challenge [header: string]: nothing -> record<realm: string, service: string> {
   let realm = (
     $header
@@ -119,7 +124,7 @@ def fetch-token [challenge: record<realm: string, service: string>, repos: list<
   let url = $"($challenge.realm)($sep)($params)"
   try {
     let resp = (http get --max-time 15sec $url)
-    $resp | get -o token | default ($resp | get -o access_token)
+    $resp.token? | default $resp.access_token?
   } catch {
     null
   }
@@ -132,13 +137,7 @@ def discover-registry-auth [registry: string, repos: list<string>]: nothing -> r
     if $resp.status != 401 {
       return { challenge: $empty_challenge, token: null }
     }
-    let www_auth = (
-      $resp.headers.response
-      | where { |h| ($h.name | str downcase) == "www-authenticate" }
-      | get -o 0.value
-      | default ""
-    )
-    let challenge = (parse-auth-challenge $www_auth)
+    let challenge = (parse-auth-challenge (header-value $resp.headers?.response? "www-authenticate"))
     let token = (fetch-token $challenge $repos)
     { challenge: $challenge, token: $token }
   } catch {
@@ -164,12 +163,7 @@ def manifest-head [
   let attempt = { |tok|
     try {
       let headers = (http head --max-time 15sec -H (auth-headers $tok $MANIFEST_ACCEPT) $url)
-      let digest = (
-        $headers
-        | where { |h| ($h.name | str downcase) == "docker-content-digest" }
-        | get -o 0.value
-        | default ""
-      )
+      let digest = (header-value $headers "docker-content-digest")
       { status: 200, digest: $digest, error: "" }
     } catch { |err|
       let msg = ($err.msg? | default "request failed")
@@ -197,15 +191,6 @@ def compare-digest [
   img: record
   auth: record
 ]: nothing -> record {
-  if ($img.local_digests | is-empty) {
-    return {
-      reference: $img.reference
-      url: $img.url
-      status: "unknown"
-      result: { has_update: false, info: {}, error: "no local repo digest" }
-    }
-  }
-
   let head = (manifest-head $img.registry $img.repo $img.tag $auth)
   if $head.status != 200 or ($head.digest | is-empty) {
     let err_msg = if ($head.error | is-not-empty) { $head.error } else { $"manifest check returned ($head.status)" }
@@ -338,23 +323,17 @@ def check-semver-tag [
     $pages = ($pages + 1)
     let page_res = (
       try {
-        let r = (http get --full --max-time 15sec -H (auth-headers $auth.token "application/json") $next_url)
-        { ok: true, resp: $r }
+        http get --full --max-time 15sec -H (auth-headers $auth.token "application/json") $next_url
       } catch {
-        { ok: false, resp: null }
+        null
       }
     )
-    if not $page_res.ok {
+    if $page_res == null {
       break
     }
-    let page_tags = ($page_res.resp.body | get -o tags | default [])
+    let page_tags = ($page_res.body?.tags? | default [])
     $all_tags = ($all_tags | append $page_tags)
-    let link_hdr = (
-      $page_res.resp.headers.response
-      | where { |h| ($h.name | str downcase) == "link" }
-      | get -o 0.value
-      | default ""
-    )
+    let link_hdr = (header-value $page_res.headers?.response? "link")
     let rel_next = (
       $link_hdr
       | parse --regex '<([^>]+)>;\s*rel="next"'
@@ -429,6 +408,15 @@ def check-semver-tag [
 }
 
 def check-image [img: record, auth_map: record]: nothing -> record {
+  if ($img.local_digests | is-empty) {
+    return {
+      reference: $img.reference
+      url: $img.url
+      status: "unknown"
+      result: { has_update: false, info: {}, error: "no local repo digest" }
+    }
+  }
+
   let auth = ($auth_map | get -o $img.registry | default { challenge: { realm: "", service: "" }, token: null })
 
   let major_match = (
@@ -495,9 +483,9 @@ def collect-local-images []: nothing -> list<record> {
     if $im == null {
       return null
     }
-    let cfg_ref = ($c | get -o Config.Image | default "")
+    let cfg_ref = ($c.Config?.Image? | default "")
     let raw_ref = if ($cfg_ref | is-empty) or ($cfg_ref | str starts-with "sha256:") {
-      $im | get -o RepoTags.0 | default ""
+      $im.RepoTags?.0? | default ""
     } else {
       $cfg_ref
     }
@@ -507,21 +495,19 @@ def collect-local-images []: nothing -> list<record> {
 
     let parsed = (parse-reference $raw_ref)
     let local_digests = (
-      $im
-      | get -o RepoDigests
+      $im.RepoDigests?
       | default []
       | each { |d|
-        let parts = ($d | split row "@")
-        if ($parts | length) > 1 { $parts | get 1 } else { null }
+        $d | split row "@" | get -o 1
       }
       | compact
       | uniq
     )
-    let labels = ($im | get -o Config.Labels | default {})
+    let labels = $im.Config?.Labels?
     let label_url = (
-      $labels
-      | get -o "org.opencontainers.image.source"
-      | default ($labels | get -o "org.opencontainers.image.url" | default "")
+      $labels."org.opencontainers.image.source"?
+      | default $labels."org.opencontainers.image.url"?
+      | default ""
     )
     let url = if ($label_url | is-not-empty) {
       $label_url
@@ -552,10 +538,11 @@ def status-rank [status: string]: nothing -> int {
 def main [output: path = "/home/innocentzero/docker/state/glance/updates.json"] {
   let local_images = (collect-local-images)
 
-  let auth_map = if ($local_images | is-empty) {
+  let registry_images = ($local_images | where { |img| ($img.local_digests | is-not-empty) })
+  let auth_map = if ($registry_images | is-empty) {
     {}
   } else {
-    $local_images
+    $registry_images
     | group-by registry
     | items { |reg, imgs| { registry: $reg, repos: ($imgs | get repo | uniq) } }
     | par-each { |entry|

@@ -1,111 +1,3 @@
-def net-rate [delta: filesize, elapsed: duration]: nothing -> filesize {
-  ([$delta, 0b] | math max) / ($elapsed / 1sec)
-}
-
-def physical-disks []: nothing -> list<string> {
-  ^lsblk --json --nodeps -o NAME,TYPE
-  | from json
-  | get -o blockdevices
-  | default []
-  | where type == "disk" and name !~ '^zram'
-  | get name
-}
-
-def sample-disk-io [disks: list<string>]: nothing -> record<read_mib_per_sec: number, write_mib_per_sec: number> {
-  if ($disks | is-empty) {
-    sleep 1sec
-    { read_mib_per_sec: 0, write_mib_per_sec: 0 }
-  } else {
-    let stats = (
-      ^iostat -d -m -y -o JSON 1 1 ...$disks
-      | from json
-      | get -o sysstat.hosts.0.statistics.0.disk
-      | default []
-    )
-    let read_mbs = if ($stats | is-empty) { 0.0 } else { $stats | get "MB_read/s" | math sum }
-    let write_mbs = if ($stats | is-empty) { 0.0 } else { $stats | get "MB_wrtn/s" | math sum }
-    {
-      read_mib_per_sec: $read_mbs
-      write_mib_per_sec: $write_mbs
-    }
-  }
-}
-
-def detect-iface []: nothing -> string {
-  let non_virtual = '^(lo|wt\d+|docker\d+|br-|veth)'
-  let default_iface = (
-    ^ip -j route show default
-    | from json
-    | where { |r| ($r | get -o dev | default "") !~ $non_virtual }
-    | get -o 0.dev
-  )
-
-  if $default_iface != null {
-    $default_iface
-  } else {
-    sys net
-    | where name !~ $non_virtual
-    | sort-by recv -r
-    | get -o 0.name
-    | default "N/A"
-  }
-}
-
-def read-net [iface: string]: nothing -> record<recv: filesize, sent: filesize> {
-  sys net | where name == $iface | select recv sent | get -o 0
-  | default { recv: 0b, sent: 0b }
-}
-
-def disk-percent [disks: table, mountpoint: string]: nothing -> any {
-  let row = (
-    $disks
-    | where mount == $mountpoint
-    | get -o 0
-    | default ($disks | where mount == "/" | get -o 0)
-  )
-  let total = ($row.total? | default 0b)
-  if $total == 0b { return null }
-  let used = ($total - $row.free)
-  (($used / $total) * 100) | math round
-}
-
-def cpu-temperature [sensors: table]: nothing -> any {
-  let temps = ($sensors | where temp > 0 and temp < 150)
-  let preferred = (
-    $temps
-    | where unit =~ '(?i)(package|tctl|tdie|cpu)'
-    | get -o 0
-    | default ($temps | where unit =~ '(?i)(coretemp|k10temp)' | get -o 0)
-  )
-  if $preferred == null {
-    null
-  } else {
-    $preferred.temp | math round
-  }
-}
-
-def get-netbird []: nothing -> record {
-  let nb = (
-    try {
-      let res = (^netbird status --json | complete)
-      if $res.exit_code == 0 { $res.stdout | from json } else { null }
-    } catch {
-      null
-    }
-  )
-
-  if $nb == null {
-    {}
-  } else {
-    {
-      ip: ($nb | get -o netbirdIp)
-      IPv6: ($nb | get -o netbirdIpv6)
-      online_peers: ($nb | get -o peers.connected)
-      total_peers: ($nb | get -o peers.total)
-    } | compact
-  }
-}
-
 def main [output: path = "/home/innocentzero/docker/state/glance/sysinfo.json"] {
   let phys_disks = (physical-disks)
   let iface = (detect-iface)
@@ -151,4 +43,112 @@ def main [output: path = "/home/innocentzero/docker/state/glance/sysinfo.json"] 
   let tmp_output = $"($output).tmp"
   $payload | to json | save -f $tmp_output
   mv -f $tmp_output $output
+}
+
+def physical-disks []: nothing -> list<string> {
+  ^lsblk --json --nodeps -o NAME,TYPE
+  | from json
+  | get -o blockdevices
+  | default []
+  | where type == "disk" and name !~ '^zram'
+  | get name
+}
+
+def detect-iface []: nothing -> string {
+  let non_virtual = '^(lo|wt\d+|docker\d+|br-|veth)'
+  let default_iface = (
+    ^ip -j route show default
+    | from json
+    | where { |r| ($r | get -o dev | default "") !~ $non_virtual }
+    | get -o 0.dev
+  )
+
+  if $default_iface != null {
+    $default_iface
+  } else {
+    sys net
+    | where name !~ $non_virtual
+    | sort-by recv -r
+    | get -o 0.name
+    | default "N/A"
+  }
+}
+
+def read-net [iface: string]: nothing -> record<recv: filesize, sent: filesize> {
+  sys net | where name == $iface | select recv sent | get -o 0
+  | default { recv: 0b, sent: 0b }
+}
+
+def sample-disk-io [disks: list<string>]: nothing -> record<read_mib_per_sec: number, write_mib_per_sec: number> {
+  if ($disks | is-empty) {
+    sleep 1sec
+    { read_mib_per_sec: 0, write_mib_per_sec: 0 }
+  } else {
+    let stats = (
+      ^iostat -d -m -y -o JSON 1 1 ...$disks
+      | from json
+      | get -o sysstat.hosts.0.statistics.0.disk
+      | default []
+    )
+    let read_mbs = if ($stats | is-empty) { 0.0 } else { $stats | get "MB_read/s" | math sum }
+    let write_mbs = if ($stats | is-empty) { 0.0 } else { $stats | get "MB_wrtn/s" | math sum }
+    {
+      read_mib_per_sec: $read_mbs
+      write_mib_per_sec: $write_mbs
+    }
+  }
+}
+
+def cpu-temperature [sensors: table]: nothing -> any {
+  let temps = ($sensors | where temp > 0 and temp < 150)
+  let preferred = (
+    $temps
+    | where unit =~ '(?i)(package|tctl|tdie|cpu)'
+    | get -o 0
+    | default ($temps | where unit =~ '(?i)(coretemp|k10temp)' | get -o 0)
+  )
+  if $preferred == null {
+    null
+  } else {
+    $preferred.temp | math round
+  }
+}
+
+def disk-percent [disks: table, mountpoint: string]: nothing -> any {
+  let row = (
+    $disks
+    | where mount == $mountpoint
+    | get -o 0
+    | default ($disks | where mount == "/" | get -o 0)
+  )
+  let total = ($row.total? | default 0b)
+  if $total == 0b { return null }
+  let used = ($total - $row.free)
+  (($used / $total) * 100) | math round
+}
+
+def get-netbird []: nothing -> record {
+  let nb = (
+    try {
+      let res = (^netbird status --json | complete)
+      if $res.exit_code == 0 { $res.stdout | from json } else { null }
+    } catch {
+      null
+    }
+  )
+
+  if $nb == null {
+    {}
+  } else {
+    {
+      ip: ($nb | get -o netbirdIp)
+      IPv6: ($nb | get -o netbirdIpv6)
+      online_peers: ($nb | get -o peers.connected)
+      total_peers: ($nb | get -o peers.total)
+    } | compact
+  }
+}
+
+def net-rate [delta: filesize, elapsed: duration]: nothing -> filesize {
+  ([$delta, 0b] | math max) / ($elapsed / 1sec)
 }
