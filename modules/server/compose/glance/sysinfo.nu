@@ -1,12 +1,5 @@
-def fmt-gib [bytes: filesize]: nothing -> string {
-  let gib = (($bytes | into int) / (1gib | into int) | into string --decimals 1)
-  $"($gib) GB"
-}
-
-def fmt-kbs [bytes_per_sec: int]: nothing -> string {
-  let clamped = ([$bytes_per_sec, 0] | math max)
-  let val = ($clamped / (1kib | into int) | into string --decimals 2)
-  $"($val) KB/s"
+def net-rate [delta: filesize, elapsed: duration]: nothing -> filesize {
+  ([$delta, 0b] | math max) / ($elapsed / 1sec)
 }
 
 def physical-disks []: nothing -> list<string> {
@@ -18,10 +11,10 @@ def physical-disks []: nothing -> list<string> {
   | get name
 }
 
-def sample-disk-io [disks: list<string>]: nothing -> record<read: string, write: string> {
+def sample-disk-io [disks: list<string>]: nothing -> record<read_mib_per_sec: number, write_mib_per_sec: number> {
   if ($disks | is-empty) {
     sleep 1sec
-    { read: "0.0 MB/s", write: "0.0 MB/s" }
+    { read_mib_per_sec: 0, write_mib_per_sec: 0 }
   } else {
     let stats = (
       ^iostat -d -m -y -o JSON 1 1 ...$disks
@@ -32,8 +25,8 @@ def sample-disk-io [disks: list<string>]: nothing -> record<read: string, write:
     let read_mbs = if ($stats | is-empty) { 0.0 } else { $stats | get "MB_read/s" | math sum }
     let write_mbs = if ($stats | is-empty) { 0.0 } else { $stats | get "MB_wrtn/s" | math sum }
     {
-      read: $"($read_mbs | into string --decimals 1) MB/s"
-      write: $"($write_mbs | into string --decimals 1) MB/s"
+      read_mib_per_sec: $read_mbs
+      write_mib_per_sec: $write_mbs
     }
   }
 }
@@ -58,52 +51,40 @@ def detect-iface []: nothing -> string {
   }
 }
 
-def read-net [iface: string]: nothing -> record<rx: int, tx: int> {
-  let row = (sys net | where name == $iface | get -o 0)
-  if $row == null {
-    { rx: 0, tx: 0 }
-  } else {
-    {
-      rx: ($row.recv | into int)
-      tx: ($row.sent | into int)
-    }
-  }
+def read-net [iface: string]: nothing -> record<recv: filesize, sent: filesize> {
+  sys net | where name == $iface | select recv sent | get -o 0
+  | default { recv: 0b, sent: 0b }
 }
 
-def disk-percent [disks: table, mountpoint: string]: nothing -> string {
+def disk-percent [disks: table, mountpoint: string]: nothing -> any {
   let row = (
     $disks
     | where mount == $mountpoint
     | get -o 0
     | default ($disks | where mount == "/" | get -o 0)
   )
-  if $row == null or ($row.total | into int) == 0 {
-    "N/A"
-  } else {
-    let total = ($row.total | into int)
-    let used = ($total - ($row.free | into int))
-    let pct = (($used * 100 / $total) | math round | into int)
-    $"($pct)%"
-  }
+  let total = ($row.total? | default 0b)
+  if $total == 0b { return null }
+  let used = ($total - $row.free)
+  (($used / $total) * 100) | math round
 }
 
-def get-cpu-temp []: nothing -> string {
-  let temps = (sys temp | where temp > 0 and temp < 150)
+def cpu-temperature [sensors: table]: nothing -> any {
+  let temps = ($sensors | where temp > 0 and temp < 150)
   let preferred = (
     $temps
     | where unit =~ '(?i)(package|tctl|tdie|cpu)'
     | get -o 0
     | default ($temps | where unit =~ '(?i)(coretemp|k10temp)' | get -o 0)
-    | default ($temps | get -o 0)
   )
   if $preferred == null {
-    "N/A"
+    null
   } else {
-    $"($preferred.temp | math round | into int) °C"
+    $preferred.temp | math round
   }
 }
 
-def get-netbird []: nothing -> record<ip: string, IPv6: string, online: string, total: string> {
+def get-netbird []: nothing -> record {
   let nb = (
     try {
       let res = (^netbird status --json | complete)
@@ -114,14 +95,14 @@ def get-netbird []: nothing -> record<ip: string, IPv6: string, online: string, 
   )
 
   if $nb == null {
-    { ip: "N/A", IPv6: "N/A", online: "N/A", total: "N/A" }
+    {}
   } else {
     {
-      ip: ($nb | get -o netbirdIp | default "N/A")
-      IPv6: ($nb | get -o netbirdIpv6 | default "N/A")
-      online: ($nb | get -o peers.connected | default 0 | into string)
-      total: ($nb | get -o peers.total | default 0 | into string)
-    }
+      ip: ($nb | get -o netbirdIp)
+      IPv6: ($nb | get -o netbirdIpv6)
+      online_peers: ($nb | get -o peers.connected)
+      total_peers: ($nb | get -o peers.total)
+    } | compact
   }
 }
 
@@ -129,38 +110,41 @@ def main [output: path = "/home/innocentzero/docker/state/glance/sysinfo.json"] 
   let phys_disks = (physical-disks)
   let iface = (detect-iface)
 
-  # iostat -y 1 1 sleeps 1s internally, so bracketing it with read-net measures both across the same 1s window.
+  # Sample network counters around iostat's one-second disk sample.
   let net1 = (read-net $iface)
-  let disk_io = (sample-disk-io $phys_disks)
-  let net2 = (read-net $iface)
+  let sample = (timeit --output {
+    let disk_io = (sample-disk-io $phys_disks)
+    { disk_io: $disk_io, net: (read-net $iface) }
+  })
+  let net2 = $sample.output.net
 
-  let cpu_usage = (sys cpu --long | get cpu_usage | math avg | math round | into int)
+  let cpu_usage = (sys cpu --long | get cpu_usage | math avg | math round)
   let host = (sys host)
   let mem = (sys mem)
   let disks = (sys disks)
 
   let payload = {
-    hostname: ($host.name | default $host.hostname)
+    hostname: ($host.hostname | default $host.name)
     ram: {
-      total: (fmt-gib $mem.total)
-      used: (fmt-gib ($mem.total - $mem.available))
-      free: (fmt-gib $mem.free)
-      cached: (fmt-gib ([$mem.available - $mem.free, 0b] | math max))
+      total_bytes: $mem.total
+      used_bytes: ($mem.total - $mem.available)
+      free_bytes: $mem.free
+      cached_bytes: ([$mem.available - $mem.free, 0b] | math max)
     }
-    cpu: {
-      usage: $"($cpu_usage)%"
-      temp: (get-cpu-temp)
-    }
-    disk: {
-      root: (disk-percent $disks "/")
-      home: (disk-percent $disks "/home")
-    }
-    diskIO: $disk_io
+    cpu: ({
+      usage_percent: $cpu_usage
+      temp_celsius: (cpu-temperature (sys temp))
+    } | compact)
+    disk: ({
+      root_percent: (disk-percent $disks "/")
+      home_percent: (disk-percent $disks "/home")
+    } | compact)
+    diskIO: $sample.output.disk_io
     netbird: (get-netbird)
     net: {
       interface: $iface
-      down: (fmt-kbs ($net2.rx - $net1.rx))
-      up: (fmt-kbs ($net2.tx - $net1.tx))
+      down_bytes_per_sec: (net-rate ($net2.recv - $net1.recv) $sample.time)
+      up_bytes_per_sec: (net-rate ($net2.sent - $net1.sent) $sample.time)
     }
   }
 

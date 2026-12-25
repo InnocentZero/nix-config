@@ -153,35 +153,35 @@ pages:
             <div class="sysinfo-grid">
               <div class="sysinfo-card">
                 <div class="size-h5 color-primary uppercase margin-bottom-5">CPU</div>
-                <div class="sysinfo-row"><span>Used</span><span class="sysinfo-val">{{ .JSON.String "cpu.usage" }}</span></div>
-                <div class="sysinfo-row"><span>Temp</span><span class="sysinfo-val">{{ .JSON.String "cpu.temp" }}</span></div>
+                <div class="sysinfo-row"><span>Used</span><span class="sysinfo-val">{{ if .JSON.Exists "cpu.usage_percent" }}{{ printf "%d%%" (.JSON.Int "cpu.usage_percent") }}{{ else }}N/A{{ end }}</span></div>
+                <div class="sysinfo-row"><span>Temp</span><span class="sysinfo-val">{{ if .JSON.Exists "cpu.temp_celsius" }}{{ printf "%d °C" (.JSON.Int "cpu.temp_celsius") }}{{ else }}N/A{{ end }}</span></div>
               </div>
               <div class="sysinfo-card">
                 <div class="size-h5 color-primary uppercase margin-bottom-5">RAM</div>
-                <div class="sysinfo-row"><span>Used</span><span class="sysinfo-val">{{ .JSON.String "ram.used" }}</span></div>
-                <div class="sysinfo-row"><span>Free</span><span class="sysinfo-val">{{ .JSON.String "ram.free" }}</span></div>
-                <div class="sysinfo-row"><span>Cached</span><span class="sysinfo-val">{{ .JSON.String "ram.cached" }}</span></div>
+                <div class="sysinfo-row"><span>Used</span><span class="sysinfo-val">{{ if .JSON.Exists "ram.used_bytes" }}{{ printf "%.1f GiB" (div (.JSON.Int "ram.used_bytes" | toFloat) 1073741824) }}{{ else }}N/A{{ end }}</span></div>
+                <div class="sysinfo-row"><span>Free</span><span class="sysinfo-val">{{ if .JSON.Exists "ram.free_bytes" }}{{ printf "%.1f GiB" (div (.JSON.Int "ram.free_bytes" | toFloat) 1073741824) }}{{ else }}N/A{{ end }}</span></div>
+                <div class="sysinfo-row"><span>Cached</span><span class="sysinfo-val">{{ if .JSON.Exists "ram.cached_bytes" }}{{ printf "%.1f GiB" (div (.JSON.Int "ram.cached_bytes" | toFloat) 1073741824) }}{{ else }}N/A{{ end }}</span></div>
               </div>
               <div class="sysinfo-card">
                 <div class="size-h5 color-primary uppercase margin-bottom-5">Disk</div>
-                <div class="sysinfo-row"><span>/</span><span class="sysinfo-val">{{ .JSON.String "disk.root" }}</span></div>
-                <div class="sysinfo-row"><span>/home</span><span class="sysinfo-val">{{ .JSON.String "disk.home" }}</span></div>
+                <div class="sysinfo-row"><span>/</span><span class="sysinfo-val">{{ if .JSON.Exists "disk.root_percent" }}{{ printf "%d%%" (.JSON.Int "disk.root_percent") }}{{ else }}N/A{{ end }}</span></div>
+                <div class="sysinfo-row"><span>/home</span><span class="sysinfo-val">{{ if .JSON.Exists "disk.home_percent" }}{{ printf "%d%%" (.JSON.Int "disk.home_percent") }}{{ else }}N/A{{ end }}</span></div>
               </div>
               <div class="sysinfo-card">
                 <div class="size-h5 color-primary uppercase margin-bottom-5">Disk I/O</div>
-                <div class="sysinfo-row"><span>Read</span><span class="sysinfo-val">{{ .JSON.String "diskIO.read" }}</span></div>
-                <div class="sysinfo-row"><span>Write</span><span class="sysinfo-val">{{ .JSON.String "diskIO.write" }}</span></div>
+                <div class="sysinfo-row"><span>Read</span><span class="sysinfo-val">{{ if .JSON.Exists "diskIO.read_mib_per_sec" }}{{ printf "%.1f MiB/s" (.JSON.Float "diskIO.read_mib_per_sec") }}{{ else }}N/A{{ end }}</span></div>
+                <div class="sysinfo-row"><span>Write</span><span class="sysinfo-val">{{ if .JSON.Exists "diskIO.write_mib_per_sec" }}{{ printf "%.1f MiB/s" (.JSON.Float "diskIO.write_mib_per_sec") }}{{ else }}N/A{{ end }}</span></div>
               </div>
               <div class="sysinfo-card">
                 <div class="size-h5 color-primary uppercase margin-bottom-5">Network</div>
                 <div class="sysinfo-row"><span>NIC</span><span class="sysinfo-val">{{ .JSON.String "net.interface" }}</span></div>
-                <div class="sysinfo-row"><span>Down</span><span class="sysinfo-val">{{ .JSON.String "net.down" }}</span></div>
-                <div class="sysinfo-row"><span>Up</span><span class="sysinfo-val">{{ .JSON.String "net.up" }}</span></div>
+                <div class="sysinfo-row"><span>Down</span><span class="sysinfo-val">{{ if .JSON.Exists "net.down_bytes_per_sec" }}{{ printf "%.2f KiB/s" (div (.JSON.Int "net.down_bytes_per_sec" | toFloat) 1024) }}{{ else }}N/A{{ end }}</span></div>
+                <div class="sysinfo-row"><span>Up</span><span class="sysinfo-val">{{ if .JSON.Exists "net.up_bytes_per_sec" }}{{ printf "%.2f KiB/s" (div (.JSON.Int "net.up_bytes_per_sec" | toFloat) 1024) }}{{ else }}N/A{{ end }}</span></div>
               </div>
               <div class="sysinfo-card">
                 <div class="size-h5 color-primary uppercase margin-bottom-5">VPN</div>
-                <div class="sysinfo-row"><span>Online</span><span class="sysinfo-val">{{ .JSON.String "netbird.online" }}</span></div>
-                <div class="sysinfo-row"><span>Total</span><span class="sysinfo-val">{{ .JSON.String "netbird.total" }}</span></div>
+                <div class="sysinfo-row"><span>Online</span><span class="sysinfo-val">{{ if .JSON.Exists "netbird.online_peers" }}{{ printf "%d" (.JSON.Int "netbird.online_peers") }}{{ else }}N/A{{ end }}</span></div>
+                <div class="sysinfo-row"><span>Total</span><span class="sysinfo-val">{{ if .JSON.Exists "netbird.total_peers" }}{{ printf "%d" (.JSON.Int "netbird.total_peers") }}{{ else }}N/A{{ end }}</span></div>
               </div>
             </div>
         - type: monitor
