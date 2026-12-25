@@ -455,19 +455,34 @@ def check-image [img: record, auth_map: record]: nothing -> record {
   compare-digest $img $auth
 }
 
-def collect-local-images []: nothing -> list<record> {
-  let container_ids = (
-    ^docker ps -a --format '{{.ID}}'
-    | lines
-    | where ($it | str trim | is-not-empty)
-  )
-  if ($container_ids | is-empty) {
-    return []
+def inspect-local [kind: string, ids: list<string>]: nothing -> list<record> {
+  if ($ids | is-empty) { return [] }
+
+  # Docker emits JSON for objects it found even when another object disappeared.
+  let result = (^docker $kind inspect ...$ids | complete)
+  if $result.exit_code != 0 {
+    let errors = ($result.stderr | lines | str trim | where { |line| $line != "" })
+    let missing = $"No such ($kind): "
+    let only_missing = ($errors | all { |line|
+      $line | str replace --regex "^(Error response from daemon: |Error: )" "" | str starts-with $missing
+    })
+    if ($errors | is-empty) or not $only_missing {
+      error make { msg: $"docker ($kind) inspect failed: ($result.stderr | str trim)" }
+    }
   }
 
-  let containers = (^docker container inspect ...$container_ids | from json)
+  $result.stdout | from json
+}
+
+def collect-local-images []: nothing -> list<record> {
+  let listing = (^docker ps -a --format '{{.ID}}' | complete)
+  if $listing.exit_code != 0 {
+    error make { msg: $"docker ps failed: ($listing.stderr | str trim)" }
+  }
+  let container_ids = ($listing.stdout | lines | str trim | where { |line| $line != "" })
+  let containers = (inspect-local container $container_ids)
   let image_ids = ($containers | get Image | uniq)
-  let images = (^docker image inspect ...$image_ids | from json)
+  let images = (inspect-local image $image_ids)
 
   let image_by_id = (
     $images
@@ -535,13 +550,7 @@ def status-rank [status: string]: nothing -> int {
 }
 
 def main [output: path = "/home/innocentzero/docker/state/glance/updates.json"] {
-  let local_images = (
-    try {
-      collect-local-images
-    } catch {
-      []
-    }
-  )
+  let local_images = (collect-local-images)
 
   let auth_map = if ($local_images | is-empty) {
     {}
