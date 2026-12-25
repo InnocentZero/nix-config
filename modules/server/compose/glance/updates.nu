@@ -1,196 +1,315 @@
-const MANIFEST_ACCEPT = "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json"
+# Check running container images and produce the Glance JSON report
+def main [output?: path] {
+  let report = (build-report)
+  if $output == null { return ($report | to json) }
+  write-report $report $output
+}
 
-def parse-reference [raw: string]: nothing -> record<reference: string, registry: string, display_registry: string, repo: string, tag: string, key: string> {
-  let clean = ($raw | split row "@" | get 0)
-  let slash_parts = ($clean | split row "/")
-  let last_seg = ($slash_parts | last)
+# Build the report of docker updates
+def build-report []: nothing -> record {
+  let local_images = (collect-local-images)
 
-  let parsed_tag = if ($last_seg | str contains ":") {
-    let idx = ($last_seg | str index-of ":")
-    let seg_name = ($last_seg | str substring 0..<$idx)
-    let tag = ($last_seg | str substring ($idx + 1)..)
-    let prefix_segs = ($slash_parts | drop 1)
-    {
-      name_segs: ($prefix_segs | append $seg_name)
-      tag: $tag
-    }
-  } else {
-    {
-      name_segs: $slash_parts
-      tag: "latest"
-    }
-  }
-
-  let segs = $parsed_tag.name_segs
-  let tag = $parsed_tag.tag
-  let first = ($segs | get 0)
-  let has_registry = (
-    (($segs | length) > 1)
-    and (($first | str contains ".") or ($first | str contains ":") or ($first == "localhost"))
+  let auth_map = (
+    $local_images
+    | where { $in | get local_digests | is-not-empty }
+    | group-by --to-table registry
+    | update items { get repo | uniq }
+    | rename --column {items: repos}
+    | par-each {|entry| registry-auth-entry $entry }
+    | transpose -r
+    | get -o 0
+    | default {}
   )
 
-  if not $has_registry {
-    let repo = if ($segs | length) == 1 { $"library/($first)" } else { $segs | str join "/" }
-    let short_name = ($segs | str join "/")
-    {
-      reference: $"($short_name):($tag)"
-      registry: "registry-1.docker.io"
-      display_registry: "docker.io"
-      repo: $repo
-      tag: $tag
-      key: $"registry-1.docker.io/($repo):($tag)"
+  let checked = (
+    $local_images
+    | par-each {|img| check-image $img $auth_map }
+    | insert rank { get status | status-rank }
+    | sort-by rank reference
+  )
+
+  let monitored = ($checked | length)
+  let up_to_date = ($checked | where status == "up_to_date" | length)
+  let unknown = ($checked | where status == "unknown" | length)
+  let updates_available = ($checked | where {|r| $r.result.has_update } | length)
+
+  {
+    metrics: {
+      monitored_images: $monitored
+      up_to_date: $up_to_date
+      updates_available: $updates_available
+      unknown: $unknown
     }
-  } else if $first in ["docker.io" "index.docker.io" "registry-1.docker.io"] {
-    let rest = ($segs | skip 1)
-    let repo = if ($rest | length) == 1 { $"library/($rest | get 0)" } else { $rest | str join "/" }
-    let short_name = if ($rest | length) == 2 and ($rest | get 0) == "library" {
-      $rest | get 1
-    } else {
-      $rest | str join "/"
-    }
-    {
-      reference: $"($short_name):($tag)"
-      registry: "registry-1.docker.io"
-      display_registry: "docker.io"
-      repo: $repo
-      tag: $tag
-      key: $"registry-1.docker.io/($repo):($tag)"
-    }
-  } else {
-    let repo = ($segs | skip 1 | str join "/")
-    {
-      reference: $"($first)/($repo):($tag)"
-      registry: $first
-      display_registry: $first
-      repo: $repo
-      tag: $tag
-      key: $"($first)/($repo):($tag)"
-    }
+    images: ($checked | reject status rank)
+    last_updated: (date now | format date "%Y-%m-%dT%H:%M:%S%:z")
   }
 }
 
-def fallback-url [display_registry: string repo: string]: nothing -> string {
-  if $display_registry == "docker.io" {
-    if ($repo | str starts-with "library/") {
-      $"https://hub.docker.com/_/($repo | str replace 'library/' '')"
-    } else {
-      $"https://hub.docker.com/r/($repo)"
-    }
-  } else if $display_registry == "ghcr.io" {
-    let parts = ($repo | split row "/")
-    if ($parts | length) >= 2 {
-      $"https://github.com/($parts.0)/($parts.1)"
-    } else {
-      $"https://ghcr.io/($repo)"
-    }
-  } else if $display_registry == "codeberg.org" {
-    $"https://codeberg.org/($repo)"
-  } else {
-    $"https://($display_registry)/($repo)"
+# Write the report and move it over to the json atomically
+def write-report [report: record output: path] {
+  let destination = ($output | path expand --no-symlink)
+  if ($destination | path type) == "dir" {
+    error make {msg: $"Report destination is a directory: ($destination)"}
   }
-}
 
-def header-value [headers: any name: string]: nothing -> string {
-  let matches = ($headers | default [] | where {|h| ($h.name | str lowercase) == $name })
-  $matches.0?.value? | default ""
-}
-
-def parse-auth-challenge [header: string]: nothing -> record<realm: string, service: string> {
-  let realm = (
-    $header
-    | parse --regex 'realm="([^"]+)"'
-    | get -o 0.capture0
-    | default ""
-  )
-  let service = (
-    $header
-    | parse --regex 'service="([^"]+)"'
-    | get -o 0.capture0
-    | default ""
-  )
-  {realm: $realm service: $service}
-}
-
-def fetch-token [challenge: record<realm: string, service: string> repos: list<string>]: nothing -> any {
-  if ($challenge.realm | is-empty) {
-    return null
-  }
-  let params = (
-    (if ($challenge.service | is-not-empty) { [$"service=($challenge.service)"] } else { [] })
-    | append ($repos | uniq | each {|r| $"scope=repository:($r):pull" })
-    | str join "&"
-  )
-  let sep = if ($challenge.realm | str contains "?") { "&" } else { "?" }
-  let url = $"($challenge.realm)($sep)($params)"
+  let staging = (mktemp --directory --tmpdir-path ($destination | path dirname) glance-updates.XXXXXX)
+  let temporary = ($staging | path join report.json)
   try {
-    let resp = (http get --max-time 15sec $url)
-    $resp.token? | default $resp.access_token?
-  } catch {
-    null
+    $report | to json | save $temporary
+    mv -f $temporary $destination
+  } catch {|err|
+    rm -rf $staging
+    error make {msg: $"Could not publish ($destination): ($err.msg)"}
   }
+  rm -r $staging
 }
 
-def discover-registry-auth [registry: string repos: list<string>]: nothing -> record<challenge: record<realm: string, service: string>, token: any> {
-  let empty_challenge = {realm: "" service: ""}
-  try {
-    let resp = (http get --full --allow-errors --max-time 10sec $"https://($registry)/v2/")
-    if $resp.status != 401 {
-      return {challenge: $empty_challenge token: null}
+# Collect the local image metadata of the containers
+def collect-local-images []: nothing -> table<reference: string, registry: string, display_registry: string, repo: string, tag: string, key: string, local_digests: list<string>, url: string> {
+  let socket = (docker-socket)
+  let listing = (engine-get $socket "/containers/json?all=true")
+  if $listing.status != 200 { error make {msg: $"Docker container listing failed: HTTP ($listing.status)"} }
+  let containers = (inspect-local $socket containers ($listing.body | get -o Id | default []))
+  let image_ids = ($containers | get -o Image | default [] | uniq)
+  let image_by_id = (
+    inspect-local $socket images $image_ids
+    | each {|image| {key: $image.Id value: $image} }
+    | transpose -r
+    | get -o 0
+    | default {}
+  )
+
+  $containers
+  | each {|container| normalize-local-image $container ($image_by_id | get -o $container.Image) }
+  | compact
+  | uniq-by key
+}
+
+# Collect the auth tokens of the registries
+def registry-auth-entry [entry: record]: nothing -> record {
+  {key: $entry.registry value: (discover-registry-auth $entry.registry $entry.repos)}
+}
+
+const EMPTY_AUTH = {challenge: {realm: "" service: ""} token: null}
+
+# Major-only tags have one numeric run, e.g. 18-alpine or v3.
+const MAJOR_TAG = '^(?P<prefix>[^\d]*)(?P<major>0|[1-9]\d{0,2})(?P<suffix>[^\d]*)$'
+
+# Check image updates by type:
+# if unknown, skip
+# if major only, check for major updates
+# if semver, check for semver updates
+# otherwise check for digest updates
+def check-image [img: record auth_map: record]: nothing -> record {
+  if ($img.local_digests | is-empty) {
+    return {
+      reference: $img.reference
+      url: $img.url
+      status: "unknown"
+      result: {has_update: false info: {} error: "no local repo digest"}
     }
-    let challenge = (parse-auth-challenge (header-value $resp.headers?.response? "www-authenticate"))
-    let token = (fetch-token $challenge $repos)
-    {challenge: $challenge token: $token}
-  } catch {
-    {challenge: $empty_challenge token: null}
+  }
+
+  let auth = ($auth_map | get -o $img.registry | default $EMPTY_AUTH)
+
+  let major_match = (
+    $img.tag
+    | parse --regex $MAJOR_TAG
+    | get -o 0
+  )
+  if $major_match != null {
+    return (
+      check-major-tag
+      $img
+      ($major_match.prefix | default "")
+      ($major_match.major | into int)
+      ($major_match.suffix | default "")
+      $auth
+    )
+  }
+
+  let semver_match = (parse-semver-tag $img.tag)
+  if $semver_match != null {
+    return (check-semver-tag $img $semver_match $auth)
+  }
+
+  compare-digest $img $auth
+}
+
+# Rank according to the update status
+def status-rank []: string -> int {
+  match $in {
+    "major" => 0
+    "minor" => 1
+    "patch" => 2
+    "digest" => 3
+    "unknown" => 4
+    _ => 5
   }
 }
 
-def auth-headers [token: any accept: string]: nothing -> record {
-  if ($token | is-not-empty) {
-    {Authorization: $"Bearer ($token)" Accept: $accept}
+# Find the docker socket
+def docker-socket []: nothing -> path {
+  let context = ($env.DOCKER_CONTEXT? | default "")
+  let host = ($env.DOCKER_HOST? | default "")
+  let endpoint = if ($context | is-empty) and ($host | is-not-empty) {
+    $host
   } else {
-    {Accept: $accept}
+    let args = ([$context] | where { is-not-empty })
+    ^docker context inspect ...$args --format '{{.Endpoints.docker.Host}}'
+  }
+  if not ($endpoint | str starts-with "unix://") {
+    error make {msg: "Glance updates requires a Docker Unix socket"}
+  }
+  $endpoint | str replace "unix://" ""
+}
+
+# inspect local containers and images
+def inspect-local [socket: path resource: string ids: list<string>]: nothing -> list<record> {
+  $ids
+  | each {|id| {id: $id response: (engine-get $socket $"/($resource)/($id)/json")} }
+  | each { inspect-result $resource }
+  | compact
+}
+
+# bould one update-check row from a container and its image
+def normalize-local-image [container: record image: any]: nothing -> any {
+  if $image == null { return null }
+  let reference = ($container.Config?.Image? | default "")
+  let tagged = (
+    [$reference ($image.RepoTags?.0? | default "")]
+    | where {|ref| ($ref | is-not-empty) and not ($ref | str starts-with "sha256:") }
+    | first
+  )
+  if ($tagged | is-empty) or ($tagged | str contains "@sha256:") { return null }
+
+  let parsed = (parse-reference $tagged)
+  let labels = $image.Config?.Labels?
+  let link = (
+    [$labels."org.opencontainers.image.source"? $labels."org.opencontainers.image.url"?]
+    | compact
+    | where {|url| ($url | is-not-empty) }
+    | first
+  )
+  let digests = (
+    $image.RepoDigests?
+    | default []
+    | each {|digest| $digest | split row "@" | get -o 1 }
+    | compact
+    | uniq
+  )
+  $parsed | merge {local_digests: $digests url: ($link | default (fallback-url $parsed.display_registry $parsed.repo))}
+}
+
+# check whether a registry requests authentication and fetches a pull token for the repositories being checked
+def discover-registry-auth [registry: string repos: list<string>]: nothing -> record {
+  let response = (registry-get $"https://($registry)/v2/" 10sec {})
+  if $response.status? != 401 { return $EMPTY_AUTH }
+
+  let challenge = (parse-auth-challenge (header-value $response.headers?.response? "www-authenticate"))
+  {challenge: $challenge token: (fetch-token $challenge $repos)}
+}
+
+def check-major-tag [
+  img: record
+  prefix: string
+  major: int
+  suffix: string
+  auth: record
+]: nothing -> record {
+  let limit = 32
+  let beyond_limit = ($limit + 1)
+  mut found = 0
+  mut missing = $beyond_limit
+
+  # Double the offset until a tag is missing, then bisect the remaining range.
+  # This assumes major tags with this prefix and suffix are contiguous.
+  while ($missing - $found) > 1 {
+    let step = if $missing == $beyond_limit {
+      [1 ($found * 2)] | math max
+    } else {
+      ($found + $missing) // 2
+    }
+    let candidate_tag = $"($prefix)($major + $step)($suffix)"
+    let probe = (manifest-head $img.registry $img.repo $candidate_tag $auth)
+    match $probe.status {
+      200 => { $found = $step }
+      404 => { $missing = $step }
+      _ => { return (compare-digest $img $auth --tag-scan-incomplete) }
+    }
+  }
+
+  if $found == 0 { return (compare-digest $img $auth) }
+  version-update $img major $"($prefix)($major + $found)($suffix)"
+}
+
+const VERSION_TAG = (
+  [
+    '^(?P<prefix>v?)' # Optional conventional v prefix.
+    '(?P<major>0|[1-9]\d*)\.' # Major and minor forbid leading zeroes.
+    '(?P<minor>0|[1-9]\d*)'
+    '(?:\.(?P<patch>0|[1-9]\d*))?' # Match two- and three-part tags.
+    '(?P<suffix>[-+][A-Za-z][A-Za-z0-9._-]*)?$' # Preserve variants such as -alpine.
+  ] | str join ''
+)
+
+def parse-semver-tag [tag: string]: nothing -> any {
+  let parsed = ($tag | parse --regex $VERSION_TAG | first)
+  if $parsed == null { return null }
+  {
+    parts: (if $parsed.patch == null { 2 } else { 3 })
+    prefix: $parsed.prefix
+    major: ($parsed.major | into int)
+    minor: ($parsed.minor | into int)
+    patch: ($parsed.patch | default '0' | into int)
+    suffix: ($parsed.suffix | default '')
+    raw: $tag
   }
 }
 
-def manifest-head [
-  registry: string
-  repo: string
-  tag: string
-  auth: record<challenge: record<realm: string, service: string>, token: any>
-]: nothing -> record<status: int, digest: string, error: string> {
-  let url = $"https://($registry)/v2/($repo)/manifests/($tag)"
-  let attempt = {|tok|
-    try {
-      let headers = (http head --max-time 15sec -H (auth-headers $tok $MANIFEST_ACCEPT) $url)
-      let digest = (header-value $headers "docker-content-digest")
-      {status: 200 digest: $digest error: ""}
-    } catch {|err|
-      let msg = ($err.msg? | default "request failed")
-      if ($msg =~ '\b404\b') {
-        {status: 404 digest: "" error: ""}
-      } else if ($msg =~ '\b401\b') {
-        {status: 401 digest: "" error: $msg}
-      } else {
-        {status: 0 digest: "" error: $msg}
-      }
-    }
+def check-semver-tag [img: record cur: record auth: record]: nothing -> record {
+  let tags = (list-registry-tags $img $auth)
+  if $tags == null {
+    return (compare-digest $img $auth --tag-scan-incomplete)
   }
 
-  let first = (do $attempt $auth.token)
-  if $first.status == 401 and ($auth.challenge.realm | is-not-empty) {
-    let single_tok = (fetch-token $auth.challenge [$repo])
-    if ($single_tok | is-not-empty) {
-      return (do $attempt $single_tok)
-    }
+  let best = (
+    $tags
+    | each {|tag| parse-semver-tag $tag }
+    | compact
+    | where parts == $cur.parts
+    | where prefix == $cur.prefix
+    | where suffix == $cur.suffix
+    | sort-by major minor patch
+    | last
+  )
+  if $best == null { return (compare-digest $img $auth) }
+  if $best.major > $cur.major { return (version-update $img major $best.raw) }
+  if $best.major == $cur.major and $best.minor > $cur.minor {
+    return (version-update $img minor $best.raw)
   }
-  $first
+  if $best.major == $cur.major and $best.minor == $cur.minor and $best.patch > $cur.patch {
+    return (version-update $img patch $best.raw)
+  }
+  compare-digest $img $auth
 }
 
 def compare-digest [
   img: record
   auth: record
+  --tag-scan-incomplete
 ]: nothing -> record {
+  let checked = (check-current-digest $img $auth)
+  if not $tag_scan_incomplete { return $checked }
+
+  let result = ($checked | insert result.tag_scan_incomplete true)
+  if $checked.status == "up_to_date" {
+    return ($result | update status "unknown" | insert result.current_tag_matches true)
+  }
+  $result
+}
+
+def check-current-digest [img: record auth: record]: nothing -> record {
   let head = (manifest-head $img.registry $img.repo $img.tag $auth)
   if $head.status != 200 or ($head.digest | is-empty) {
     let err_msg = if ($head.error | is-not-empty) { $head.error } else { $"manifest check returned ($head.status)" }
@@ -225,361 +344,206 @@ def compare-digest [
   }
 }
 
-def check-major-tag [
-  img: record
-  prefix: string
-  major: int
-  suffix: string
-  auth: record
-]: nothing -> record {
-  mut highest = $major
-  for step in 1..20 {
-    let candidate_num = ($major + $step)
-    let candidate_tag = $"($prefix)($candidate_num)($suffix)"
-    let probe = (manifest-head $img.registry $img.repo $candidate_tag $auth)
-    if $probe.status == 200 {
-      $highest = $candidate_num
-    } else if $probe.status == 404 {
-      break
-    } else {
-      return {
-        reference: $img.reference
-        url: $img.url
-        status: "unknown"
-        result: {has_update: false info: {} error: $probe.error}
-      }
-    }
-  }
+const HUB_ALIASES = ["docker.io" "index.docker.io" "registry-1.docker.io"]
 
-  if $highest > $major {
-    let new_tag = $"($prefix)($highest)($suffix)"
-    {
-      reference: $img.reference
-      url: $img.url
-      status: "major"
-      result: {
-        has_update: true
-        info: {
-          type: "version"
-          version_update_type: "major"
-          current_version: $img.tag
-          new_version: $new_tag
-        }
-      }
-    }
+const DOCKER_HUB = "registry-1.docker.io"
+
+# Turn the image URL to a registry lookup
+def parse-reference [raw: string]: nothing -> record {
+  let parsed = (split-tag $raw)
+  let first = $parsed.segments.0
+  let explicit_registry = (($parsed.segments | length) > 1) and (
+    ($first | str contains ".") or ($first | str contains ":") or $first == "localhost"
+  )
+  let registry = if $explicit_registry and ($first not-in $HUB_ALIASES) { $first } else { $DOCKER_HUB }
+  let segments = if $explicit_registry { $parsed.segments | skip 1 } else { $parsed.segments }
+  let name = ($segments | str join "/")
+  let tag = $parsed.tag
+  let is_hub = $registry == $DOCKER_HUB
+  let repo = if $is_hub and ($segments | length) == 1 { $"library/($name)" } else { $name }
+  let display_name = if not $is_hub {
+    $"($registry)/($repo)"
+  } else if $explicit_registry and ($segments | length) == 2 and $segments.0 == "library" {
+    $segments.1
   } else {
-    compare-digest $img $auth
-  }
-}
-
-def parse-semver-tag [tag: string]: nothing -> any {
-  let m3 = (
-    $tag
-    | parse --regex '^(?P<prefix>v?)(?P<major>0|[1-9]\d*)\.(?P<minor>0|[1-9]\d*)\.(?P<patch>0|[1-9]\d*)(?P<suffix>[-+][A-Za-z][A-Za-z0-9._-]*)?$'
-    | get -o 0
-  )
-  if $m3 != null {
-    return {
-      parts: 3
-      prefix: ($m3.prefix | default "")
-      major: ($m3.major | into int)
-      minor: ($m3.minor | into int)
-      patch: ($m3.patch | into int)
-      suffix: ($m3.suffix | default "")
-    }
-  }
-
-  let m2 = (
-    $tag
-    | parse --regex '^(?P<prefix>v?)(?P<major>0|[1-9]\d*)\.(?P<minor>0|[1-9]\d*)(?P<suffix>[-+][A-Za-z][A-Za-z0-9._-]*)?$'
-    | get -o 0
-  )
-  if $m2 != null {
-    return {
-      parts: 2
-      prefix: ($m2.prefix | default "")
-      major: ($m2.major | into int)
-      minor: ($m2.minor | into int)
-      patch: 0
-      suffix: ($m2.suffix | default "")
-    }
-  }
-
-  null
-}
-
-def check-semver-tag [
-  img: record
-  cur: record
-  auth: record
-]: nothing -> record {
-  let base_url = $"https://($img.registry)/v2/($img.repo)/tags/list?n=1000"
-  mut next_url = $base_url
-  mut pages = 0
-  mut all_tags: list<string> = []
-  mut complete_scan = false
-
-  while ($next_url | is-not-empty) and $pages < 5 {
-    $pages = ($pages + 1)
-    let page_res = (
-      try {
-        http get --full --max-time 15sec -H (auth-headers $auth.token "application/json") $next_url
-      } catch {
-        null
-      }
-    )
-    if $page_res == null {
-      break
-    }
-    let page_tags = ($page_res.body?.tags? | default [])
-    $all_tags = ($all_tags | append $page_tags)
-    let link_hdr = (header-value $page_res.headers?.response? "link")
-    let rel_next = (
-      $link_hdr
-      | parse --regex '<([^>]+)>;\s*rel="next"'
-      | get -o 0.capture0
-      | default ""
-    )
-    if ($rel_next | is-empty) {
-      $complete_scan = true
-      $next_url = ""
-    } else if ($rel_next | str starts-with "http") {
-      $next_url = $rel_next
-    } else {
-      $next_url = $"https://($img.registry)($rel_next)"
-    }
-  }
-
-  if not $complete_scan {
-    return (compare-digest $img $auth)
-  }
-
-  let best = (
-    $all_tags
-    | each {|t|
-      let p = (parse-semver-tag $t)
-      if $p != null and $p.parts == $cur.parts and $p.prefix == $cur.prefix and $p.suffix == $cur.suffix {
-        $p | insert raw $t
-      } else {
-        null
-      }
-    }
-    | compact
-    | sort-by major minor patch
-    | last
-  )
-
-  if $best == null {
-    return (compare-digest $img $auth)
-  }
-
-  let is_newer = (
-    ($best.major > $cur.major)
-    or ($best.major == $cur.major and $best.minor > $cur.minor)
-    or ($best.major == $cur.major and $best.minor == $cur.minor and $best.patch > $cur.patch)
-  )
-
-  if not $is_newer {
-    return (compare-digest $img $auth)
-  }
-
-  let utype = if $best.major > $cur.major {
-    "major"
-  } else if $best.minor > $cur.minor {
-    "minor"
-  } else {
-    "patch"
+    $name
   }
 
   {
+    reference: $"($display_name):($tag)"
+    registry: $registry
+    display_registry: (if $is_hub { "docker.io" } else { $registry })
+    repo: $repo
+    tag: $tag
+    key: $"($registry)/($repo):($tag)"
+  }
+}
+
+def fallback-url [display_registry: string repo: string]: nothing -> string {
+  if $display_registry == "docker.io" {
+    if ($repo | str starts-with "library/") {
+      $"https://hub.docker.com/_/($repo | str replace 'library/' '')"
+    } else {
+      $"https://hub.docker.com/r/($repo)"
+    }
+  } else if $display_registry == "ghcr.io" {
+    let parts = ($repo | split row "/")
+    if ($parts | length) >= 2 {
+      $"https://github.com/($parts.0)/($parts.1)"
+    } else {
+      $"https://ghcr.io/($repo)"
+    }
+  } else {
+    $"https://($display_registry)/($repo)"
+  }
+}
+
+def parse-auth-challenge [header: string]: nothing -> record<realm: string, service: string> {
+  let realm = (
+    $header
+    | parse --regex 'realm="([^"]+)"'
+    | get -o 0.capture0
+    | default ""
+  )
+  let service = (
+    $header
+    | parse --regex 'service="([^"]+)"'
+    | get -o 0.capture0
+    | default ""
+  )
+  {realm: $realm service: $service}
+}
+
+def header-value [headers: any name: string]: nothing -> string {
+  $headers
+  | default []
+  | where {|h| ($h.name | str lowercase) == $name }
+  | get -o 0.value
+  | default ""
+}
+
+# Fetch auth token
+def fetch-token [challenge: record repos: list<string>]: nothing -> any {
+  if ($challenge.realm | is-empty) { return null }
+
+  let params = (
+    [$challenge.service]
+    | where { is-not-empty }
+    | each {|service| {key: service value: $service} }
+    | append ($repos | uniq | each {|repo| {key: scope value: $"repository:($repo):pull"} })
+    | url build-query
+  )
+  let separator = if ($challenge.realm | str contains "?") { "&" } else { "?" }
+  let response = (registry-get $"($challenge.realm)($separator)($params)" 15sec {})
+  if $response.status? != 200 { return null }
+  $response.body?.token? | default $response.body?.access_token?
+}
+
+# Ask the registry for the headers for one particular tag
+def manifest-head [registry: string repo: string tag: string auth: record]: nothing -> record {
+  let url = $"https://($registry)/v2/($repo)/manifests/($tag)"
+  let first = (probe-manifest $url $auth.token)
+  if $first.status != 401 { return $first }
+
+  let token = (fetch-token $auth.challenge [$repo])
+  if ($token | is-empty) { return $first }
+  probe-manifest $url $token
+}
+
+# Registry pagination uses Link: <URL>; rel="next".
+const NEXT_LINK = '<([^>]+)>;\s*rel="next"'
+
+# List the top 5k registry tags for the image
+# Partials scan fall back to digest checks in parent
+def list-registry-tags [img: record auth: record]: nothing -> any {
+  let origin = $"https://($img.registry)"
+  let headers = (auth-headers $auth.token "application/json")
+  mut next_url = $"($origin)/v2/($img.repo)/tags/list?n=1000"
+  mut tags = []
+
+  for _ in 1..5 {
+    let page = (registry-get $next_url 15sec $headers)
+    if $page.status? != 200 { return null }
+    $tags = ($tags | append ($page.body?.tags? | default []))
+    let link = (header-value $page.headers?.response? "link" | parse --regex $NEXT_LINK | get -o 0.capture0)
+    if $link == null { return $tags }
+    if ($link | str starts-with $"($origin)/") {
+      $next_url = $link
+    } else if ($link | str starts-with '/') and not ($link | str starts-with '//') {
+      $next_url = $"($origin)($link)"
+    } else {
+      return null
+    }
+  }
+  null
+}
+
+# Separate the name from the tag of the repo
+def split-tag [raw: string]: nothing -> record {
+  let path = ($raw | split row "@" | first | split row "/")
+  let leaf = ($path | last | split row --number 2 ":")
+  {segments: ($path | drop 1 | append $leaf.0) tag: ($leaf.1? | default "latest")}
+}
+
+const MANIFEST_ACCEPT = (
+  [
+    "application/vnd.oci.image.index.v1+json"
+    "application/vnd.docker.distribution.manifest.list.v2+json"
+    "application/vnd.oci.image.manifest.v1+json"
+    "application/vnd.docker.distribution.manifest.v2+json"
+  ] | str join ", "
+)
+
+# Probe the URL for the manifest once
+def probe-manifest [url: string token: any]: nothing -> record<status: int, digest: string, error: string> {
+  let response = (
+    try {
+      http head --full --allow-errors --max-time 15sec -H (auth-headers $token $MANIFEST_ACCEPT) $url
+    } catch {|err|
+      {status: 0 transport_error: ($err.msg? | default "manifest request failed")}
+    }
+  )
+  if $response.status == 0 { return {status: 0 digest: "" error: $response.transport_error} }
+  let status = $response.status
+  let digest = (header-value $response.headers?.response? "docker-content-digest")
+  let message = if $status in [200 404] { "" } else { $"manifest check returned HTTP ($status)" }
+  {status: $status digest: $digest error: $message}
+}
+
+def auth-headers [token: any accept: string]: nothing -> record {
+  let headers = {Accept: $accept}
+  if ($token | is-empty) { return $headers }
+  $headers | insert Authorization $"Bearer ($token)"
+}
+
+# Inspect local docker results
+def inspect-result [resource: string]: record -> any {
+  let row = $in
+  let status = $row.response.status
+  match $status {
+    200 => { $row.response.body }
+    404 => { null }
+    _ => { error make {msg: $"Docker inspect failed for ($resource)/($row.id): HTTP ($status)"} }
+  }
+}
+
+def engine-get [socket: path route: string]: nothing -> record {
+  http get --unix-socket $socket --full --allow-errors --max-time 15sec $"http://localhost($route)"
+}
+
+def version-update [img: record kind: string tag: string]: nothing -> record {
+  {
     reference: $img.reference
     url: $img.url
-    status: $utype
+    status: $kind
     result: {
       has_update: true
-      info: {
-        type: "version"
-        version_update_type: $utype
-        current_version: $img.tag
-        new_version: $best.raw
-      }
+      info: {type: "version" version_update_type: $kind current_version: $img.tag new_version: $tag}
     }
   }
 }
 
-def check-image [img: record auth_map: record]: nothing -> record {
-  if ($img.local_digests | is-empty) {
-    return {
-      reference: $img.reference
-      url: $img.url
-      status: "unknown"
-      result: {has_update: false info: {} error: "no local repo digest"}
-    }
-  }
-
-  let auth = ($auth_map | get -o $img.registry | default {challenge: {realm: "" service: ""} token: null})
-
-  let major_match = (
-    $img.tag
-    | parse --regex '^(?P<prefix>[^\d]*)(?P<major>0|[1-9]\d{0,2})(?P<suffix>[^\d]*)$'
-    | get -o 0
-  )
-  if $major_match != null {
-    return (
-      check-major-tag
-      $img
-      ($major_match.prefix | default "")
-      ($major_match.major | into int)
-      ($major_match.suffix | default "")
-      $auth
-    )
-  }
-
-  let semver_match = (parse-semver-tag $img.tag)
-  if $semver_match != null {
-    return (check-semver-tag $img $semver_match $auth)
-  }
-
-  compare-digest $img $auth
-}
-
-def inspect-local [kind: string ids: list<string>]: nothing -> list<record> {
-  if ($ids | is-empty) { return [] }
-
-  # Docker emits JSON for objects it found even when another object disappeared.
-  let result = (^docker $kind inspect ...$ids | complete)
-  if $result.exit_code != 0 {
-    let errors = ($result.stderr | lines | str trim | where {|line| $line != "" })
-    let missing = $"No such ($kind): "
-    let only_missing = (
-      $errors | all {|line|
-        $line | str replace --regex "^(Error response from daemon: |Error: )" "" | str starts-with $missing
-      }
-    )
-    if ($errors | is-empty) or not $only_missing {
-      error make {msg: $"docker ($kind) inspect failed: ($result.stderr | str trim)"}
-    }
-  }
-
-  $result.stdout | from json
-}
-
-def collect-local-images []: nothing -> list<record> {
-  let listing = (^docker ps -a --format '{{.ID}}' | complete)
-  if $listing.exit_code != 0 {
-    error make {msg: $"docker ps failed: ($listing.stderr | str trim)"}
-  }
-  let container_ids = ($listing.stdout | lines | str trim | where {|line| $line != "" })
-  let containers = (inspect-local container $container_ids)
-  let image_ids = ($containers | get Image | uniq)
-  let images = (inspect-local image $image_ids)
-
-  let image_by_id = (
-    $images
-    | reduce -f {} {|im acc| $acc | upsert $im.Id $im }
-  )
-
-  $containers
-  | each {|c|
-    let im = ($image_by_id | get -o $c.Image)
-    if $im == null {
-      return null
-    }
-    let cfg_ref = ($c.Config?.Image? | default "")
-    let raw_ref = if ($cfg_ref | is-empty) or ($cfg_ref | str starts-with "sha256:") {
-      $im.RepoTags?.0? | default ""
-    } else {
-      $cfg_ref
-    }
-    if ($raw_ref | is-empty) or ($raw_ref | str contains "@sha256:") {
-      return null
-    }
-
-    let parsed = (parse-reference $raw_ref)
-    let local_digests = (
-      $im.RepoDigests?
-      | default []
-      | each {|d|
-        $d | split row "@" | get -o 1
-      }
-      | compact
-      | uniq
-    )
-    let labels = $im.Config?.Labels?
-    let label_url = (
-      $labels."org.opencontainers.image.source"?
-      | default $labels."org.opencontainers.image.url"?
-      | default ""
-    )
-    let url = if ($label_url | is-not-empty) {
-      $label_url
-    } else {
-      fallback-url $parsed.display_registry $parsed.repo
-    }
-
-    $parsed | merge {
-      local_digests: $local_digests
-      url: $url
-    }
-  }
-  | compact
-  | uniq-by key
-}
-
-def status-rank [status: string]: nothing -> int {
-  match $status {
-    "major" => 0
-    "minor" => 1
-    "patch" => 2
-    "digest" => 3
-    "unknown" => 4
-    _ => 5
-  }
-}
-
-def main [output: path = "/home/innocentzero/docker/state/glance/updates.json"] {
-  let local_images = (collect-local-images)
-
-  let registry_images = ($local_images | where {|img| ($img.local_digests | is-not-empty) })
-  let auth_map = if ($registry_images | is-empty) {
-    {}
-  } else {
-    $registry_images
-    | group-by registry
-    | items {|reg imgs| {registry: $reg repos: ($imgs | get repo | uniq)} }
-    | par-each {|entry|
-      {
-        registry: $entry.registry
-        auth: (discover-registry-auth $entry.registry $entry.repos)
-      }
-    }
-    | reduce -f {} {|row acc| $acc | upsert $row.registry $row.auth }
-  }
-
-  let checked = (
-    $local_images
-    | par-each {|img| check-image $img $auth_map }
-    | insert rank {|r| status-rank $r.status }
-    | sort-by rank reference
-  )
-
-  let monitored = ($checked | length)
-  let up_to_date = ($checked | where status == "up_to_date" | length)
-  let unknown = ($checked | where status == "unknown" | length)
-  let updates_available = ($checked | where {|r| $r.result.has_update } | length)
-
-  let payload = {
-    metrics: {
-      monitored_images: $monitored
-      up_to_date: $up_to_date
-      updates_available: $updates_available
-      unknown: $unknown
-    }
-    images: ($checked | reject status rank)
-    last_updated: (date now | format date "%Y-%m-%dT%H:%M:%S%:z")
-  }
-
-  let tmp_output = $"($output).tmp"
-  $payload | to json | save -f $tmp_output
-  mv -f $tmp_output $output
+# HTTP status failures are values, only transport failures need a catch
+def registry-get [url: string timeout: duration headers: record]: nothing -> any {
+  try { http get --full --allow-errors --max-time $timeout -H $headers $url } catch { null }
 }

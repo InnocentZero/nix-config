@@ -64,10 +64,14 @@ pages:
               </div>
               {{ end }}
             </div>
-            {{ if gt $updates 0 }}
+            {{ $hasDetails := gt $updates 0 }}
+            {{ range .JSON.Array "images" }}
+              {{ if .Bool "result.tag_scan_incomplete" }}{{ $hasDetails = true }}{{ end }}
+            {{ end }}
+            {{ if $hasDetails }}
             <ul class="list list-gap-10 collapsible-container margin-top-15" data-collapse-after="5">
               {{ range .JSON.Array "images" }}
-                {{ if .Bool "result.has_update" }}
+                {{ if or (.Bool "result.has_update") (.Bool "result.tag_scan_incomplete") }}
                 <li class="flex items-center justify-between gap-10">
                   {{ $url := .String "url" }}
                   {{ if ne $url "" }}
@@ -80,8 +84,12 @@ pages:
                     <span class="size-h5 shrink-0 {{ if eq $utype "major" }}color-negative{{ else }}color-primary{{ end }}">
                       {{ .String "result.info.current_version" }} → {{ .String "result.info.new_version" }}
                     </span>
+                  {{ else if .Bool "result.current_tag_matches" }}
+                    <span class="size-h5 shrink-0 color-subdue">Current tag unchanged · newer tags unknown</span>
+                  {{ else if .Bool "result.has_update" }}
+                    <span class="size-h5 shrink-0 color-primary">digest update{{ if .Bool "result.tag_scan_incomplete" }} · newer tags unknown{{ end }}</span>
                   {{ else }}
-                    <span class="size-h5 shrink-0 color-primary">digest update</span>
+                    <span class="size-h5 shrink-0 color-subdue">Tag scan incomplete · digest check failed</span>
                   {{ end }}
                 </li>
                 {{ end }}
