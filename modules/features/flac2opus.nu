@@ -1,6 +1,6 @@
 def collect-flacs [targets: list<string>]: nothing -> list<string> {
   $targets
-  | each { |t|
+  | each {|t|
     let expanded = ($t | path expand)
     if not ($expanded | path exists) {
       print --stderr $"Warning: path not found: ($t)"
@@ -23,10 +23,10 @@ def collect-flacs [targets: list<string>]: nothing -> list<string> {
 
 # Convert FLAC files or folders to Opus in parallel while preserving tags and cover art
 def main [
-  ...targets: string        # FLAC files or directories to convert recursively
+  ...targets: string # FLAC files or directories to convert recursively
   --bitrate (-b): int = 128 # Target VBR bitrate in kbps
-  --delete (-d)             # Delete original .flac after successful conversion
-  --force (-f)              # Overwrite existing .opus files
+  --delete (-d) # Delete original .flac after successful conversion
+  --force (-f) # Overwrite existing .opus files
 ] {
   if ($targets | is-empty) {
     print "Usage: flac2opus [--bitrate 128] [--delete] [--force] <file-or-dir>..."
@@ -43,11 +43,11 @@ def main [
 
   let results = (
     $files
-    | par-each { |src|
+    | par-each {|src|
       let out = ($src | path parse | update extension "opus" | path join)
       if ($out | path exists) and (not $force) {
         print $"  [skip] ($out | path basename) already exists"
-        { status: "skipped", src_bytes: 0, out_bytes: 0, file: $src }
+        {status: "skipped" src_bytes: 0 out_bytes: 0 file: $src}
       } else {
         let tmp = $"($out).part"
         let src_bytes = (ls --all $src | get 0.size | into int)
@@ -56,20 +56,20 @@ def main [
           rm -f $tmp
           let err = ($res.stderr | str trim)
           print --stderr $"  [fail] ($src): ($err)"
-          { status: "failed", src_bytes: 0, out_bytes: 0, file: $src }
+          {status: "failed" src_bytes: 0 out_bytes: 0 file: $src}
         } else {
           let out_bytes = (ls --all $tmp | get 0.size | into int)
           if $out_bytes == 0 {
             rm -f $tmp
             print --stderr $"  [fail] ($src): empty output"
-            { status: "failed", src_bytes: 0, out_bytes: 0, file: $src }
+            {status: "failed" src_bytes: 0 out_bytes: 0 file: $src}
           } else {
             mv -f $tmp $out
             if $delete {
               rm -f $src
             }
             print $"  [ok]   ($src | path basename) -> ($out | path basename)"
-            { status: "ok", src_bytes: $src_bytes, out_bytes: $out_bytes, file: $src }
+            {status: "ok" src_bytes: $src_bytes out_bytes: $out_bytes file: $src}
           }
         }
       }

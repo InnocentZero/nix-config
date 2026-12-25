@@ -5,7 +5,7 @@ def main [
     let code = try {
       ^/run/wrappers/bin/sudo docker-update ...$targets
       0
-    } catch { |err|
+    } catch {|err|
       $err.exit_code? | default 1
     }
     exit $code
@@ -30,13 +30,13 @@ def main [
 
   let failed = (
     $stacks
-    | each { |stack|
+    | each {|stack|
       print $"==> Updating ($stack.Name)..."
       let file_flags = (
         $stack.ConfigFiles
         | split row ","
         | where ($it | str trim | is-not-empty)
-        | each { |f| ["-f", $f] }
+        | each {|f| ["-f" $f] }
         | flatten
       )
       try {
@@ -57,7 +57,7 @@ def main [
   try {
     ^systemctl start glance-updates.service
     ^docker restart glance | ignore
-  } catch { |err|
+  } catch {|err|
     print --stderr $"Warning: failed to refresh Glance updates: ($err.msg)"
   }
 

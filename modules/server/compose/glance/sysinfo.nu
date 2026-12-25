@@ -4,10 +4,12 @@ def main [output: path = "/home/innocentzero/docker/state/glance/sysinfo.json"] 
 
   # Sample network counters around iostat's one-second disk sample.
   let net1 = (read-net $iface)
-  let sample = (timeit --output {
-    let disk_io = (sample-disk-io $phys_disks)
-    { disk_io: $disk_io, net: (read-net $iface) }
-  })
+  let sample = (
+    timeit --output {
+      let disk_io = (sample-disk-io $phys_disks)
+      {disk_io: $disk_io net: (read-net $iface)}
+    }
+  )
   let net2 = $sample.output.net
 
   let cpu_usage = (sys cpu --long | get cpu_usage | math avg | math round)
@@ -21,16 +23,20 @@ def main [output: path = "/home/innocentzero/docker/state/glance/sysinfo.json"] 
       total_bytes: $mem.total
       used_bytes: ($mem.total - $mem.available)
       free_bytes: $mem.free
-      cached_bytes: ([$mem.available - $mem.free, 0b] | math max)
+      cached_bytes: ([$mem.available - $mem.free 0b] | math max)
     }
-    cpu: ({
-      usage_percent: $cpu_usage
-      temp_celsius: (cpu-temperature (sys temp))
-    } | compact)
-    disk: ({
-      root_percent: (disk-percent $disks "/")
-      home_percent: (disk-percent $disks "/home")
-    } | compact)
+    cpu: (
+      {
+        usage_percent: $cpu_usage
+        temp_celsius: (cpu-temperature (sys temp))
+      } | compact
+    )
+    disk: (
+      {
+        root_percent: (disk-percent $disks "/")
+        home_percent: (disk-percent $disks "/home")
+      } | compact
+    )
     diskIO: $sample.output.disk_io
     netbird: (get-netbird)
     net: {
@@ -59,7 +65,7 @@ def detect-iface []: nothing -> string {
   let default_iface = (
     ^ip -j route show default
     | from json
-    | where { |r| ($r | get -o dev | default "") !~ $non_virtual }
+    | where {|r| ($r | get -o dev | default "") !~ $non_virtual }
     | get -o 0.dev
   )
 
@@ -76,13 +82,13 @@ def detect-iface []: nothing -> string {
 
 def read-net [iface: string]: nothing -> record<recv: filesize, sent: filesize> {
   sys net | where name == $iface | select recv sent | get -o 0
-  | default { recv: 0b, sent: 0b }
+  | default {recv: 0b sent: 0b}
 }
 
 def sample-disk-io [disks: list<string>]: nothing -> record<read_mib_per_sec: number, write_mib_per_sec: number> {
   if ($disks | is-empty) {
     sleep 1sec
-    { read_mib_per_sec: 0, write_mib_per_sec: 0 }
+    {read_mib_per_sec: 0 write_mib_per_sec: 0}
   } else {
     let stats = (
       ^iostat -d -m -y -o JSON 1 1 ...$disks
@@ -114,7 +120,7 @@ def cpu-temperature [sensors: table]: nothing -> any {
   }
 }
 
-def disk-percent [disks: table, mountpoint: string]: nothing -> any {
+def disk-percent [disks: table mountpoint: string]: nothing -> any {
   let row = (
     $disks
     | where mount == $mountpoint
@@ -149,6 +155,6 @@ def get-netbird []: nothing -> record {
   }
 }
 
-def net-rate [delta: filesize, elapsed: duration]: nothing -> filesize {
-  ([$delta, 0b] | math max) / ($elapsed / 1sec)
+def net-rate [delta: filesize elapsed: duration]: nothing -> filesize {
+  ([$delta 0b] | math max) / ($elapsed / 1sec)
 }

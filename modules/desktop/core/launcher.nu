@@ -46,7 +46,7 @@ def apps [] {
     | get name
     | each {|entry| open $entry }
     | uniq-by Name
-    | where {|entry| $entry.Name != "Portal"}
+    | where {|entry| $entry.Name != "Portal" }
 
   let selected = $entries | input list --fuzzy --no-footer --display Name "Choose application: "
   if ($selected | is-not-empty) {
@@ -234,25 +234,25 @@ def screenshot [] {
   let selected = $screenshot_opts | input list --fuzzy --no-footer
 
   match $selected {
-    "interactive" => { 
+    "interactive" => {
       (
-      systemd-run --user --unit="nulaunch_screenshot" --no-block
-      niri msg action screenshot
+        systemd-run --user --unit="nulaunch_screenshot" --no-block
+        niri msg action screenshot
       )
     }
-    "screen" => { 
+    "screen" => {
 
       (
-      systemd-run --user --unit="nulaunch_screenshot" --no-block
-      niri msg action screenshot-screen
-    )
-      }
+        systemd-run --user --unit="nulaunch_screenshot" --no-block
+        niri msg action screenshot-screen
+      )
+    }
     "window" => {
       (
-      systemd-run --user --unit="nulaunch_screenshot" --no-block
-      niri msg action screenshot-window
+        systemd-run --user --unit="nulaunch_screenshot" --no-block
+        niri msg action screenshot-window
       )
-      }
+    }
   }
 }
 
@@ -299,13 +299,13 @@ def start_mirroring [] {
 
 # helper for desktop parsing
 def "from desktop" [] {
-    lines
-    | skip
-    | split column -n 2 "="
-    | transpose -dir
-    | update Exec {|entry| $entry.Exec | str replace --all --regex '\s+--file-forwarding\b' '' }
-    | update Exec {|entry| $entry.Exec | str replace --all --regex '\s+@@[a-zA-Z]?\s+%[fFuU]\s+@@' '' }
-    | update Exec {|entry| $entry.Exec | str replace --all --regex '\s+%[fFuU]' '' }
-    | update Exec {|entry| $"[($entry.Exec)]" | from nuon }
-    | upsert Terminal {|entry| ( $entry.Terminal? | default "false" ) == "true"} 
+  lines
+  | skip
+  | split column -n 2 "="
+  | transpose -dir
+  | update Exec {|entry| $entry.Exec | str replace --all --regex '\s+--file-forwarding\b' '' }
+  | update Exec {|entry| $entry.Exec | str replace --all --regex '\s+@@[a-zA-Z]?\s+%[fFuU]\s+@@' '' }
+  | update Exec {|entry| $entry.Exec | str replace --all --regex '\s+%[fFuU]' '' }
+  | update Exec {|entry| $"[($entry.Exec)]" | from nuon }
+  | upsert Terminal {|entry| ($entry.Terminal? | default "false") == "true" }
 }

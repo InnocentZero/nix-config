@@ -30,7 +30,7 @@ def --wrapped main [...args: string] {
       ...$args
     )
     0
-  } catch { |err|
+  } catch {|err|
     $err.exit_code? | default 1
   }
 

@@ -14,7 +14,7 @@ def --wrapped main [...args: string] {
   let exit_code = try {
     ^proxychains4 -q -f $cfg $cmd ...$cmd_args
     0
-  } catch { |err|
+  } catch {|err|
     $err.exit_code? | default 1
   }
 

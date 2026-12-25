@@ -67,7 +67,7 @@ const SQLITE_TEMP_EXCLUDES = [
 
 def parse-env-map [env_list: list<string>] {
   $env_list
-  | each { |entry|
+  | each {|entry|
     let idx = ($entry | str index-of "=")
     if $idx >= 0 {
       {
@@ -89,7 +89,7 @@ def discover-containers [data_root: string] {
     | where ($it | str trim | is-not-empty)
   )
   if ($ids | is-empty) {
-    return { postgres: [], raw_db_excludes: [] }
+    return {postgres: [] raw_db_excludes: []}
   }
 
   let inspected = (^docker container inspect ...$ids | from json)
@@ -97,11 +97,11 @@ def discover-containers [data_root: string] {
 
   let postgres = (
     $inspected
-    | where { |c|
+    | where {|c|
       let img = ($c.Config.Image? | default "" | str lowercase)
       $img =~ '(^|/)postgres(:|@|$)'
     }
-    | each { |c|
+    | each {|c|
       let name = ($c.Name | str trim --left --char "/")
       let env_map = (parse-env-map ($c.Config.Env? | default []))
       let pg_user = ($env_map.POSTGRES_USER? | default "postgres")
@@ -120,17 +120,17 @@ def discover-containers [data_root: string] {
 
   let raw_db_excludes = (
     $inspected
-    | where { |c|
+    | where {|c|
       let img = ($c.Config.Image? | default "" | str lowercase)
       $img =~ '(^|/)(postgres|valkey|redis|mariadb|mysql|mongo)(:|@|$)'
     }
-    | each { |c|
+    | each {|c|
       $c.Mounts?
       | default []
       | where ($it.Type? | default "") == "bind"
-      | each { |m| $m.Source? | default "" }
+      | each {|m| $m.Source? | default "" }
       | where ($it | str starts-with $data_prefix)
-      | each { |src|
+      | each {|src|
         let rel = ($src | str substring ($data_prefix | str length).. | str trim --char "/")
         if ($rel | is-not-empty) { $"/($rel)/" } else { null }
       }
@@ -146,7 +146,7 @@ def discover-containers [data_root: string] {
   }
 }
 
-def find-sqlite-dbs [root_dir: string, excludes: list<string>] {
+def find-sqlite-dbs [root_dir: string excludes: list<string>] {
   if not ($root_dir | path exists) {
     return []
   }
@@ -154,18 +154,18 @@ def find-sqlite-dbs [root_dir: string, excludes: list<string>] {
   let anchored_dirs = (
     $excludes
     | where ($it | str starts-with "/") and ($it | str ends-with "/") and (not ($it | str contains "*"))
-    | each { |p| $"($root_dir)($p | str trim --right --char '/')" }
+    | each {|p| $"($root_dir)($p | str trim --right --char '/')" }
   )
 
   let prune_terms = (
-    ($anchored_dirs | each { |d| ["-path", $d] })
-    ++ [["-name", ".Radicale.cache"], ["-path", $"($root_dir)/forgejo/git"]]
+    ($anchored_dirs | each {|d| ["-path" $d] })
+    ++ [["-name" ".Radicale.cache"] ["-path" $"($root_dir)/forgejo/git"]]
   )
 
   let prune_expr = (
     $prune_terms
     | enumerate
-    | each { |it|
+    | each {|it|
       if $it.index == 0 { $it.item } else { ["-o"] ++ $it.item }
     }
     | flatten
@@ -180,10 +180,10 @@ def find-sqlite-dbs [root_dir: string, excludes: list<string>] {
 
   let prefix = $"($root_dir)/"
   $candidates
-  | where { |f|
+  | where {|f|
     (^head -c 15 $f | into binary) == $SQLITE_MAGIC
   }
-  | each { |f| $f | str substring ($prefix | str length).. }
+  | each {|f| $f | str substring ($prefix | str length).. }
 }
 
 def stage-sqlite-dbs [
@@ -195,7 +195,7 @@ def stage-sqlite-dbs [
   let results = (
     $rel_paths
     | enumerate
-    | each { |it|
+    | each {|it|
       let rel = $it.item
       let src = $"($root_dir)/($rel)"
       let tmp_db = $"($stage_root)/sqlite-tmp-($role)-($it.index).db"
@@ -208,20 +208,20 @@ def stage-sqlite-dbs [
         try { ^chmod $"--reference=($src)" $tmp_db } catch { }
         try { ^chown $"--reference=($src)" $tmp_db } catch { }
         ^mv -f $tmp_db $dst
-        { rel: $rel, manifest: $"($role)/($rel)", warning: null }
-      } catch { |err|
+        {rel: $rel manifest: $"($role)/($rel)" warning: null}
+      } catch {|err|
         ^rm -f $tmp_db
         let msg = $"Failed to snapshot SQLite '($role)/($rel)': ($err.msg)"
         print --stderr $"Error: ($msg)"
-        { rel: null, manifest: null, warning: $msg }
+        {rel: null manifest: null warning: $msg}
       }
     }
   )
 
   {
-    staged_rels: ($results | each { |r| $r.rel } | compact)
-    manifest: ($results | each { |r| $r.manifest } | compact)
-    warnings: ($results | each { |r| $r.warning } | compact)
+    staged_rels: ($results | each {|r| $r.rel } | compact)
+    manifest: ($results | each {|r| $r.manifest } | compact)
+    warnings: ($results | each {|r| $r.warning } | compact)
   }
 }
 
@@ -239,13 +239,13 @@ def detect-rsync-flags [dest_dir: string] {
   )
 
   if $fs_type in ["msdos" "vfat" "exfat" "ntfs" "fuseblk"] {
-    ["-rltD", "--modify-window=2", "--human-readable"]
+    ["-rltD" "--modify-window=2" "--human-readable"]
   } else {
-    ["-aH", "--numeric-ids", "--human-readable"]
+    ["-aH" "--numeric-ids" "--human-readable"]
   }
 }
 
-def try-chown [owner: string, target: string] {
+def try-chown [owner: string target: string] {
   if ($owner | is-not-empty) {
     try { ^chown $owner $target } catch { }
   }
@@ -276,17 +276,17 @@ def sync-tree [
   let active_sqlite_excludes = if $dry_run {
     []
   } else {
-    $sqlite_rel_paths | each { |rel| $"/($rel)" }
+    $sqlite_rel_paths | each {|rel| $"/($rel)" }
   }
 
   let exclude_flags = (
     ($excludes ++ $active_sqlite_excludes)
     | uniq
-    | each { |pat| $"--exclude=($pat)" }
+    | each {|pat| $"--exclude=($pat)" }
   )
 
   let mode_flags = if $dry_run {
-    ["--dry-run", "--itemize-changes"]
+    ["--dry-run" "--itemize-changes"]
   } else {
     []
   }
@@ -307,24 +307,24 @@ def sync-tree [
 
 # Smart incremental backup of nixbox Docker data, configs, databases, and content
 def main [
-  dest: string                                     # Destination directory for the incremental backup
+  dest: string # Destination directory for the incremental backup
   --source (-s): string = "/home/innocentzero/docker" # Source Docker XDG root directory
-  --no-media                                       # Skip bulk media in content/ (jellyfin, kavita, navidrome)
-  --dry-run (-n)                                   # Preview what would be backed up without modifying destination
+  --no-media # Skip bulk media in content/ (jellyfin, kavita, navidrome)
+  --dry-run (-n) # Preview what would be backed up without modifying destination
 ] {
   let abs_dest = ($dest | path expand --no-symlink)
   let abs_src = ($source | path expand --no-symlink)
 
   if (^id -u | str trim) != "0" {
     let forward = (
-      [$abs_dest, "--source", $abs_src]
+      [$abs_dest "--source" $abs_src]
       ++ (if $no_media { ["--no-media"] } else { [] })
       ++ (if $dry_run { ["--dry-run"] } else { [] })
     )
     let code = try {
       ^/run/wrappers/bin/sudo docker-backup ...$forward
       0
-    } catch { |err|
+    } catch {|err|
       $err.exit_code? | default 1
     }
     exit $code
@@ -385,19 +385,19 @@ def main [
     print "==> Snapshotting databases (DB-first for consistency)..."
     let pg_results = (
       $discovered.postgres
-      | each { |pg|
+      | each {|pg|
         if $dry_run {
           let state = if $pg.running { "running" } else { "STOPPED" }
           print $"  -> [dry-run] Postgres ($pg.name) \(($pg.db), ($state)\) -> db/($pg.dump_file)"
           if $pg.running {
-            { manifest: null, warning: null }
+            {manifest: null warning: null}
           } else {
-            { manifest: null, warning: $"Postgres container '($pg.name)' is not running" }
+            {manifest: null warning: $"Postgres container '($pg.name)' is not running"}
           }
         } else if (not $pg.running) {
           let msg = $"Postgres container '($pg.name)' is not running; skipped db/($pg.dump_file)"
           print --stderr $"Warning: ($msg)"
-          { manifest: null, warning: $msg }
+          {manifest: null warning: $msg}
         } else {
           print $"  -> Postgres dump: ($pg.name) \(($pg.db)\) -> db/($pg.dump_file)"
           let final_dump = $"($abs_dest)/db/($pg.dump_file)"
@@ -406,7 +406,7 @@ def main [
             ^docker exec $pg.name pg_dump -Z 6 --clean --if-exists $"--dbname=($pg.db)" $"--username=($pg.user)" o> $tmp_dump
             let dump_size = (ls --all $tmp_dump | get 0.size | into int)
             if $dump_size < 32 {
-              error make { msg: $"empty dump produced for ($pg.name)" }
+              error make {msg: $"empty dump produced for ($pg.name)"}
             }
             try { ^chmod 0600 $tmp_dump } catch { }
             try-chown $caller_owner $tmp_dump
@@ -420,17 +420,17 @@ def main [
               }
               warning: null
             }
-          } catch { |err|
+          } catch {|err|
             ^rm -f $tmp_dump
             let msg = $"Failed to dump Postgres '($pg.name)': ($err.msg)"
             print --stderr $"Error: ($msg)"
-            { manifest: null, warning: $msg }
+            {manifest: null warning: $msg}
           }
         }
       }
     )
-    let pg_manifest = ($pg_results | each { |r| $r.manifest } | compact)
-    let pg_warnings = ($pg_results | each { |r| $r.warning } | compact)
+    let pg_manifest = ($pg_results | each {|r| $r.manifest } | compact)
+    let pg_warnings = ($pg_results | each {|r| $r.warning } | compact)
 
     let sqlite_state = if $dry_run {
       for rel in $config_sqlite {
@@ -442,7 +442,7 @@ def main [
       {
         config_rels: $config_sqlite
         data_rels: $data_sqlite
-        manifest: (($config_sqlite | each { |r| $"config/($r)" }) ++ ($data_sqlite | each { |r| $"data/($r)" }))
+        manifest: (($config_sqlite | each {|r| $"config/($r)" }) ++ ($data_sqlite | each {|r| $"data/($r)" }))
         warnings: []
       }
     } else {
@@ -489,7 +489,7 @@ def main [
     }
 
     $warnings
-  } catch { |err|
+  } catch {|err|
     ^rm -rf $stage_root
     error make $err
   }
