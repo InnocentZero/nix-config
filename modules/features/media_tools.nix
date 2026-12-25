@@ -63,10 +63,7 @@ in
       #| binary and transport; it is not a system-wide routing policy.
       #|
       file = ./tor-run.nu;
-      runtimeInputs = [
-        coreutils
-        proxychains-ng
-      ];
+      runtimeInputs = [ proxychains-ng ];
     })
     (mkNuScript {
       #| ## Music download staging
