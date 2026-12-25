@@ -24,6 +24,10 @@
       recursive = true;
     };
 
+    xdg.configFile."nushell/starship.nu".source = pkgs.runCommand "starship-nushell.nu" { } ''
+      ${lib.getExe pkgs.starship} init nu > "$out"
+    '';
+
     #| ## Prompt status
     #| Show Jujutsu only where it’s detected. Leave Git and most toolchain modules
     #| off to avoid duplicate status and noisy version strings.
