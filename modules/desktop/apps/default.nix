@@ -11,6 +11,7 @@ let
     "passwords"
     "localsend"
     "steam"
+    "music"
   ];
 in
 {
