@@ -1,15 +1,64 @@
 #| # Music
 #|
-#| Add a launcher entry for the terminal music player. The launcher opens
-#| Terminal=true entries in Kitty.
+#| Run Ratune, a really cool TUI for subsonic
 #|
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
 }:
 
+let
+  mkNixPak = inputs.nixpak.lib.nixpak { inherit lib pkgs; };
+  ratune =
+    (mkNixPak {
+      config =
+        { sloth, ... }:
+        {
+          app.package = pkgs.ratune;
+          flatpak.appId = "io.github.acmagn.ratune";
+
+          dbus.policies = {
+            "org.freedesktop.secrets" = "talk";
+            "org.freedesktop.Notifications" = "talk";
+            "org.mpris.MediaPlayer2.ratune.*" = "own";
+          };
+
+          etc.sslCertificates.enable = true;
+
+          bubblewrap = {
+            network = true;
+            #| Keep the terminal for Ratune and fzf; let playback outlive the TUI.
+            sharePgid = true;
+            dieWithParent = false;
+            sockets.pipewire = true;
+
+            bind.rw = map (dir: sloth.mkdir (sloth.concat' dir "/ratune")) [
+              sloth.xdgConfigHome
+              sloth.xdgCacheHome
+              sloth.xdgStateHome
+              sloth.runtimeDir
+            ];
+
+            #| CPAL uses ALSA on Linux; this routes ALSA through PipeWire.
+            bind.ro =
+              map
+                (name: [
+                  (toString config.environment.etc."alsa/conf.d/${name}".source)
+                  "/etc/alsa/conf.d/${name}"
+                ])
+                [
+                  "49-pipewire-modules.conf"
+                  "50-pipewire.conf"
+                  "99-pipewire-default.conf"
+                ];
+            tmpfs = [ "/tmp" ];
+          };
+        };
+    }).config.env;
+in
 {
   userconfig.xdg.configFile."ratune/config.toml".source =
     (pkgs.formats.toml { }).generate "ratune-config.toml"
@@ -28,19 +77,5 @@
         };
       };
 
-  environment.systemPackages = [
-    pkgs.ratune
-    (pkgs.makeDesktopItem {
-      name = "ratune";
-      desktopName = "Ratune";
-      comment = "Play music from a Subsonic-compatible server";
-      exec = lib.getExe pkgs.ratune;
-      terminal = true;
-      categories = [
-        "AudioVideo"
-        "Audio"
-        "Player"
-      ];
-    })
-  ];
+  environment.systemPackages = [ ratune ];
 }
