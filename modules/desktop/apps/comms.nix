@@ -20,11 +20,12 @@ lib.mkMerge [
         config =
           { pkgs, sloth, ... }:
           let
+            appName = "sable-next";
             appId = "moe.sable.client";
             dataHome = sloth.concat' sloth.xdgDataHome "/sable-next-data";
           in
           {
-            app.package = pkgs.sable-desktop;
+            app.package = pkgs."${appName}";
             #| Match the desktop/portal ID even though NixPak runs the package
             flatpak.appId = appId;
 
