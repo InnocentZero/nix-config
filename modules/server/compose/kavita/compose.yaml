@@ -1,6 +1,6 @@
 services:
   kavita:
-    image: jvmilazz0/kavita:latest # Using the stable branch from the official dockerhub repo.
+    image: jvmilazz0/kavita:0.9.2
     labels:
       glance.name: Kavita
       glance.icon: sh:kavita
