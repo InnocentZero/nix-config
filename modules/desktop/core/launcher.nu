@@ -38,9 +38,11 @@ def apps [] {
   let paths = [
     "/run/current-system/sw/share/applications/"
     ($env.XDG_STATE_HOME | path join "nix" "profile" "share" "applications")
+    ($env.XDG_DATA_HOME | path join "applications")
   ]
 
   let entries = $paths
+    | where {|path| $path | path exists }
     | each {|path| ls $path | where name =~ ".desktop$" }
     | flatten
     | get name
