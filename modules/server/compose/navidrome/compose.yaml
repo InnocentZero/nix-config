@@ -1,6 +1,6 @@
 services:
   navidrome:
-    image: navidrome/navidrome:latest
+    image: navidrome/navidrome:0.66.0
     container_name: navidrome
     user: "1000:100"
     labels:
@@ -23,7 +23,7 @@ services:
       - "/home/innocentzero/docker/content/navidrome:/music:ro"
 
   audiomuse:
-    image: ghcr.io/neptunehub/audiomuse-ai:latest
+    image: ghcr.io/neptunehub/audiomuse-ai:3.8.4
     container_name: audiomuse
     restart: unless-stopped
     labels:
@@ -54,7 +54,7 @@ services:
       - postgres
 
   audiomuse-worker:
-    image: ghcr.io/neptunehub/audiomuse-ai:latest
+    image: ghcr.io/neptunehub/audiomuse-ai:3.8.4
     container_name: audiomuse-worker
     labels:
       glance.parent: audiomuse
