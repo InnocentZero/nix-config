@@ -79,7 +79,7 @@ services:
       - postgres
 
   postgres:
-    image: postgres:15-alpine
+    image: postgres:15.20-alpine
     container_name: audiomuse-postgres
     labels:
       glance.parent: audiomuse
