@@ -1,6 +1,6 @@
 services:
   webserver:
-    image: ghcr.io/paperless-ngx/paperless-ngx:latest
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3
     container_name: paperless
     labels:
       glance.name: Paperless
@@ -63,7 +63,7 @@ services:
       - /home/innocentzero/docker/data/paperless/postgres:/var/lib/postgresql
 
   broker:
-    image: docker.io/valkey/valkey:9-alpine
+    image: docker.io/valkey/valkey:9.2.2-alpine
     container_name: paperless-valkey
     labels:
       glance.parent: paperless
