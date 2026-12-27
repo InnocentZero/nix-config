@@ -27,7 +27,7 @@ services:
       - FORGEJO__packages__ENABLED=false
       - FORGEJO__actions__ENABLED=false
   gollum:
-    image: gollumwiki/gollum:6
+    image: gollumwiki/gollum:6.1.0
     labels:
       glance.name: Wiki
       glance.icon: di:gollum
