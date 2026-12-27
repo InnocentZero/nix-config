@@ -12,7 +12,7 @@
 
 let
   mkNixPak = inputs.nixpak.lib.nixpak { inherit lib pkgs; };
-  ratune =
+  sandboxedRatune =
     (mkNixPak {
       config =
         { sloth, ... }:
@@ -30,7 +30,7 @@ let
 
           bubblewrap = {
             network = true;
-            #| Keep the terminal for Ratune and fzf; let playback outlive the TUI.
+            #| Keep the terminal available for the TUI and fzf
             sharePgid = true;
             dieWithParent = false;
             sockets.pipewire = true;
@@ -42,7 +42,7 @@ let
               sloth.runtimeDir
             ];
 
-            #| CPAL uses ALSA on Linux; this routes ALSA through PipeWire.
+            #| CPAL uses ALSA on Linux; this routes ALSA through PipeWire
             bind.ro =
               map
                 (name: [
@@ -60,6 +60,20 @@ let
     }).config.env;
 in
 {
+  #| Start playback infrastructure at graphical login, without opening the TUI
+  userconfig.systemd.user.services.ratune = {
+    Unit = {
+      Description = "Sandboxed Ratune playback daemon";
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "exec";
+      Environment = [ "DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus" ];
+      ExecStart = "${lib.getExe' sandboxedRatune "ratune"} daemon";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
   userconfig.xdg.configFile."ratune/config.toml".source =
     (pkgs.formats.toml { }).generate "ratune-config.toml"
       {
@@ -70,15 +84,15 @@ in
           password_keyring = "secret-service";
         };
 
-        #| Keep queue columns aligned even when a song has no track number.
+        #| Keep queue columns aligned even when a song has no track number
         ui.nptab.queue.queue_template = "{n:<5}{title:<40}  {artist:<25}  {duration:>5}";
 
-        #| Ask Navidrome to convert formats Ratune cannot decode; direct-play everything else.
+        #| Ask Navidrome to convert formats Ratune cannot decode; direct-play everything else
         player.transcode = {
           opus = "mp3";
           ape = "flac";
         };
       };
 
-  environment.systemPackages = [ ratune ];
+  environment.systemPackages = [ sandboxedRatune ];
 }
