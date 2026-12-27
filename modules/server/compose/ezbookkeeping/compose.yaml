@@ -1,6 +1,6 @@
 services:
   ezbookkeeping:
-    image: mayswind/ezbookkeeping:latest
+    image: mayswind/ezbookkeeping:2.2.0
     container_name: ezbookkeeping
     user: "1000:100"
     labels:
