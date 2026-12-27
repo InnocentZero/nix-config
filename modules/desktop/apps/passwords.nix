@@ -13,8 +13,8 @@
       base_url = "https://api.bitwarden.eu";
       identity_url = "https://identity.bitwarden.eu";
       lock_timeout = 300;
-      #| Prompt for the vault password in the terminal.
-      pinentry = pkgs.pinentry-tty;
+      #| Use the same graphical prompt for vault unlocks and SSH approvals.
+      pinentry = pkgs.pinentry-qt;
     };
   };
 

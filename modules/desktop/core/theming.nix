@@ -4,7 +4,30 @@
 #| Electron can use Wayland where supported.
 #|
 { pkgs, ... }:
+let
+  qtctConfig = ''
+    [Appearance]
+    style=Fusion
+    custom_palette=true
+    color_scheme_path=${./qt-soteria.conf}
+    icon_theme=Adwaita
+
+    [Interface]
+    stylesheets=${./qt-dialogs.qss}
+  '';
+in
 {
+  #| Use cached Qt plugins and data files instead of rebuilding individual apps.
+  qt = {
+    enable = true;
+    platformTheme = "qt5ct";
+  };
+
+  userconfig.xdg.configFile = {
+    "qt5ct/qt5ct.conf".text = qtctConfig;
+    "qt6ct/qt6ct.conf".text = qtctConfig;
+  };
+
   userconfig.home.pointerCursor = {
     enable = true;
     package = pkgs.bibata-cursors;
@@ -19,8 +42,6 @@
     _JAVA_AWT_WM_NONREPARENTING = 1;
     QT_QPA_PLATFORM = "wayland;xcb";
     ELECTRON_OZONE_PLATFORM_HINT = "auto";
-    QT_QPA_PLATFORMTHEME = "gtk3";
-    QT_QPA_PLATFORMTHEME_QT6 = "gtk3";
   };
 
   programs.dconf = {

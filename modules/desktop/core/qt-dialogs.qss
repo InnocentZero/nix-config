@@ -1,0 +1,44 @@
+/* Square, dark dialogs matching soteria.css. The palette handles other widgets. */
+QDialog QLineEdit {
+  border: 1px solid #5c5c5f;
+  border-radius: 0;
+  padding: 5px 8px;
+}
+
+QDialog QLineEdit:focus {
+  border-color: #a2a2a4;
+}
+
+QDialog QPushButton,
+QDialog QToolButton {
+  background-color: #343437;
+  border: 1px solid transparent;
+  border-radius: 0;
+  padding: 5px 10px;
+}
+
+QDialog QPushButton:default {
+  border-color: #5c5c5f;
+}
+
+QDialog QPushButton:focus,
+QDialog QToolButton:focus {
+  background-color: #616163;
+  border-color: #a2a2a4;
+}
+
+QDialog QPushButton:hover,
+QDialog QToolButton:hover {
+  background-color: #717174;
+}
+
+QDialog QPushButton:pressed,
+QDialog QToolButton:pressed,
+QDialog QToolButton:checked {
+  background-color: #5c5c5f;
+}
+
+QDialog QPushButton:disabled,
+QDialog QToolButton:disabled {
+  background-color: #29292c;
+}
