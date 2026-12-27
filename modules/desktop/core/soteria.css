@@ -1,9 +1,9 @@
-/* Libadwaita 1.10 dark dialog surface and purple accent.
+/* Libadwaita-inspired controls and purple accent on the Kitty background.
  * Keep the matching pinentry rules in qt-dialogs.qss in sync. */
 window.background {
-  background-color: #36363a;
+  background-color: #1d1d20;
   color: #ffffff;
-  border-radius: 15px;
+  border-radius: 0;
 }
 
 window.background button,

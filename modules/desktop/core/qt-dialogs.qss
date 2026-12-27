@@ -46,7 +46,7 @@ QDialog QToolButton:disabled {
 /* Match soteria.css for both password entry and confirmation. */
 PinEntryDialog,
 PinentryConfirm {
-  background-color: #36363a;
+  background-color: #1d1d20;
   color: #ffffff;
 }
 
