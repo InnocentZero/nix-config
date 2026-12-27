@@ -74,25 +74,28 @@ in
     Install.WantedBy = [ "graphical-session.target" ];
   };
 
-  userconfig.xdg.configFile."ratune/config.toml".source =
-    (pkgs.formats.toml { }).generate "ratune-config.toml"
-      {
-        server = {
-          url = "http://navidrome.nixbox.netbird.cloud";
-          username = config.my.user.name;
-          alias = "Navidrome";
-          password_keyring = "secret-service";
-        };
-
-        #| Keep queue columns aligned even when a song has no track number
-        ui.nptab.queue.queue_template = "{n:<5}{title:<40}  {artist:<25}  {duration:>5}";
-
-        #| Ask Navidrome to convert formats Ratune cannot decode; direct-play everything else
-        player.transcode = {
-          opus = "mp3";
-          ape = "flac";
-        };
+  userconfig.programs.ratune = {
+    enable = true;
+    #| The app and daemon both use the system-installed NixPak wrapper.
+    package = null;
+    settings = {
+      server = {
+        url = "http://navidrome.nixbox.netbird.cloud";
+        username = config.my.user.name;
+        alias = "Navidrome";
+        password_keyring = "secret-service";
       };
+
+      #| Keep queue columns aligned even when a song has no track number
+      ui.nptab.queue.queue_template = "{n:<5}{title:<40}  {artist:<25}  {duration:>5}";
+
+      #| Ask Navidrome to convert formats Ratune cannot decode; direct-play everything else
+      player.transcode = {
+        opus = "mp3";
+        ape = "flac";
+      };
+    };
+  };
 
   environment.systemPackages = [ sandboxedRatune ];
 }

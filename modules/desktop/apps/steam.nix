@@ -56,7 +56,7 @@ let
             "/run/udev"
             #| Provide legacy 32-bit OpenGL without granting a writable driver mount.
             #|
-            #| - [ ] Add `gpu.32bit.enable` to NixPak to replace this manual bind.
+            #| Upstream request: [NixPak #244](https://github.com/nixpak/nixpak/issues/244).
             "/run/opengl-driver-32"
             (sloth.mkdir (sloth.concat' sloth.xdgDataHome "/icons"))
             [

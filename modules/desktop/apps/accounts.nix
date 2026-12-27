@@ -93,7 +93,8 @@ let
     ro = [ "/etc/zoneinfo" ];
     env = {
       #| Set the host time zone explicitly because the sandbox changes how `/etc/localtime` appears.
-      #| NixPak bind-mounts /etc/localtime as a regular file instead of a symlink (nixpak#205)
+      #| NixPak bind-mounts `/etc/localtime` as a regular file instead of a symlink.
+      #| Upstream issue: [NixPak #205](https://github.com/nixpak/nixpak/issues/205).
       TZ = config.time.timeZone;
     };
   };
