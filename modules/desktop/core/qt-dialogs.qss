@@ -1,4 +1,4 @@
-/* Square, dark dialogs matching soteria.css. The palette handles other widgets. */
+/* Default style for other Qt dialogs. */
 QDialog QLineEdit {
   border: 1px solid #5c5c5f;
   border-radius: 0;
@@ -41,4 +41,63 @@ QDialog QToolButton:checked {
 QDialog QPushButton:disabled,
 QDialog QToolButton:disabled {
   background-color: #29292c;
+}
+
+/* Match soteria.css for both password entry and confirmation. */
+PinEntryDialog,
+PinentryConfirm {
+  background-color: #36363a;
+  color: #ffffff;
+}
+
+PinEntryDialog QLabel,
+PinEntryDialog QCheckBox,
+PinentryConfirm QLabel,
+PinentryConfirm QCheckBox {
+  color: #ffffff;
+}
+
+PinEntryDialog QLineEdit,
+PinEntryDialog QPushButton,
+PinEntryDialog QToolButton,
+PinentryConfirm QPushButton {
+  min-height: 24px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background-color: #4a4a4e;
+  color: #ffffff;
+}
+
+PinEntryDialog QLineEdit {
+  selection-background-color: #9141ac;
+  selection-color: #ffffff;
+}
+
+PinEntryDialog QPushButton:hover,
+PinEntryDialog QToolButton:hover,
+PinentryConfirm QPushButton:hover {
+  background-color: #545458;
+}
+
+PinEntryDialog QPushButton:pressed,
+PinEntryDialog QToolButton:pressed,
+PinEntryDialog QToolButton:checked,
+PinentryConfirm QPushButton:pressed {
+  background-color: #727275;
+}
+
+PinEntryDialog QLineEdit:focus,
+PinEntryDialog QPushButton:focus,
+PinEntryDialog QToolButton:focus,
+PinentryConfirm QPushButton:focus {
+  border-color: #af94d1;
+}
+
+PinEntryDialog QLineEdit:disabled,
+PinEntryDialog QPushButton:disabled,
+PinEntryDialog QToolButton:disabled,
+PinentryConfirm QPushButton:disabled {
+  background-color: #4a4a4e;
+  color: #a7a7a9;
 }

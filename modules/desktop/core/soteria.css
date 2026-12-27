@@ -1,43 +1,49 @@
-* {
-  border-radius: 0px;
-  color: #deddda;
-}
-
-.password {
-  background-color: #1d1d20;
-}
-
-.background {
-  background-color: #1d1d20;
-}
-
-.text-button {
-  background-color: rgba(255, 255, 255, 0.1);
-  background-image: none;
-}
-
-.text-button:focus {
-  background-color: rgba(255, 255, 255, 0.3);
-  background-image: none;
-}
-
-.text-button:hover, .text-button:selected {
-  background-color: rgba(255, 255, 255, 0.5);
-  background-image: none;
-}
-
-.toggle {
-  background-color: #353535;
-  background-image: none;
-}
-
-popover > contents,
-.view {
-  border: none;
+/* Libadwaita 1.10 dark dialog surface and purple accent.
+ * Keep the matching pinentry rules in qt-dialogs.qss in sync. */
+window.background {
   background-color: #36363a;
+  color: #ffffff;
+  border-radius: 15px;
 }
 
-.view > .activatable {
-  border: none;
-  background-color: #5c5c5f;
+window.background button,
+window.background passwordentry {
+  min-height: 34px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background-color: #4a4a4e;
+  background-image: none;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+window.background button:hover {
+  background-color: #545458;
+}
+
+window.background button:active,
+window.background button:checked {
+  background-color: #727275;
+}
+
+window.background button:focus-visible,
+window.background passwordentry:focus-within {
+  border-color: #af94d1;
+}
+
+window.background button:disabled,
+window.background passwordentry:disabled {
+  color: #a7a7a9;
+}
+
+window.background passwordentry selection {
+  background-color: #9141ac;
+  color: #ffffff;
+}
+
+popover > contents {
+  background-color: #36363a;
+  color: #ffffff;
+  border-radius: 15px;
 }
