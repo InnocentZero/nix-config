@@ -1,6 +1,6 @@
 services:
   sftpgo:
-    image: drakkan/sftpgo:v2-plugins
+    image: drakkan/sftpgo:v2.8.0-plugins
     labels:
       glance.name: SFTPGo
       glance.icon: sh:sftpgo
