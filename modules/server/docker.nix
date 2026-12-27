@@ -148,6 +148,7 @@ let
     "${dockerRoot}/cache/audiomuse/worker"
     "${dockerRoot}/cache/immich"
     "${dockerRoot}/cache/immich/model-cache"
+    "${dockerRoot}/cache/immich/server-cache"
     "${dockerRoot}/cache/jellyfin"
     # content
     "${dockerRoot}/content"

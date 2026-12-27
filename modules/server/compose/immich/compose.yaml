@@ -1,6 +1,6 @@
 services:
   immich-server:
-    image: ghcr.io/immich-app/immich-server:v3
+    image: ghcr.io/immich-app/immich-server:v4.0.1
     container_name: immich-server
     user: "1000:100"
     security_opt:
@@ -33,12 +33,13 @@ services:
       - /home/innocentzero/docker/data/immich/profile:/data/profile
       - /home/innocentzero/docker/state/immich/backups:/data/backups
       - /home/innocentzero/docker/content/immich/external:/mnt/media/immich:ro
+      - /home/innocentzero/docker/cache/immich/server-cache:/cache
     depends_on:
       - redis
       - database
 
   immich-machine-learning:
-    image: ghcr.io/immich-app/immich-machine-learning:v3
+    image: ghcr.io/immich-app/immich-machine-learning:v4.0.1
     container_name: immich-machine-learning
     user: "1000:100"
     security_opt:
