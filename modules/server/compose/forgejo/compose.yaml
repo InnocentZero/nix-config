@@ -1,6 +1,6 @@
 services:
   forgejo:
-    image: codeberg.org/forgejo/forgejo:17
+    image: codeberg.org/forgejo/forgejo:17.0.5
     labels:
       glance.name: Forge
       glance.icon: sh:forgejo
