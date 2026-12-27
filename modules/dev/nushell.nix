@@ -24,10 +24,13 @@
       recursive = true;
     };
 
+    #| Generate the starship init sript via the package itself
+    #| Resolve Home Manager's Starship wrapper at runtime so it can add extraPackages to PATH.
     xdg.configFile."nushell/starship.nu".source =
-      pkgs.runCommand "starship-nushell.nu" { }
+      pkgs.runCommand "starship-nushell.nu" { nativeBuildInputs = [ pkgs.starship ]; }
         ''
-          ${lib.getExe pkgs.starship} init nu > "$out"
+          starship init nu > "$out"
+          substituteInPlace "$out" --replace-fail '^${lib.getExe pkgs.starship} ' '^starship '
         '';
 
     #| ## Prompt status
