@@ -23,7 +23,7 @@ lib.mkMerge [
       fd
       zoxide
       ripgrep
-      fclones
+      # fclones
       bottom
 
       #| lol, lmao even
