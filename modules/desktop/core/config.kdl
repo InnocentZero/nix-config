@@ -50,6 +50,14 @@ screenshot-path "~/Pictures/Screenshots/screenshot-%Y-%m-%d-%H-%M-%S.png"
 
 animations {
     slowdown 0.5
+
+    workspace-switch {
+        spring damping-ratio=1.0 stiffness=650 epsilon=0.0001
+    }
+
+    window-movement {
+        spring damping-ratio=1.0 stiffness=650 epsilon=0.0001
+    }
 }
 
 window-rule {
@@ -93,6 +101,8 @@ hotkey-overlay {
 }
 
 binds {
+    Mod { release { toggle-overview; } }
+
     Mod+Return { spawn "kitty"; }
     Mod+Shift+Return { spawn "kitten" "quick-access-terminal"; }
     Mod+B { spawn "librewolf"; }
